@@ -9,6 +9,7 @@ except ImportError:
 
 import streamlit as st
 import os
+import chromadb
 import re            # ← P2: domain validation
 import json
 import time
@@ -40,8 +41,14 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+# Load environment variables from the parent directory of this script's directory if it exists, otherwise fall back to CWD.
+_script_dir = os.path.dirname(os.path.abspath(__file__))
+_possible_dotenv = os.path.join(os.path.dirname(_script_dir), ".env")
+if os.path.exists(_possible_dotenv):
+    load_dotenv(_possible_dotenv)
+else:
+    load_dotenv()
 
-load_dotenv()
 
 # ─────────────────────────────────────────────────────────────────────────────
 # CONSTANTS
@@ -313,6 +320,7 @@ body::before {
 
 /* Streamlit Header Override */
 [data-testid='stHeader'] { background: transparent !important; height: 0 !important; }
+[data-testid='stBottom'], [data-testid='stBottomContainer'] { background: transparent !important; background-color: transparent !important; }
 #MainMenu, footer, [data-testid='stDecoration'] { display: none !important; }
 .block-container { padding: 3rem 2.5rem 6rem !important; max-width: 960px !important; margin: 0 auto !important; }
 
@@ -705,13 +713,20 @@ def ingest_pdfs_into_vectordb(workspace: Optional[str] = None):
         return 0
 
     if os.path.exists(persist):
-        shutil.rmtree(persist)
+        try:
+            shutil.rmtree(persist)
+        except Exception as e:
+            print(f"[ingest_pdfs_into_vectordb] Could not remove directory {persist}: {e}. Will clear collection instead.")
 
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
     texts         = text_splitter.split_documents(documents)
     embeddings    = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
-    vectorstore   = Chroma.from_documents(texts, embeddings, persist_directory=persist)
-    vectorstore.persist()
+    client        = chromadb.PersistentClient(path=persist)
+    try:
+        client.delete_collection("langchain")
+    except Exception:
+        pass
+    vectorstore   = Chroma.from_documents(texts, embeddings, client=client)
     return len(documents)
 
 
@@ -719,8 +734,13 @@ def ingest_pdfs_into_vectordb(workspace: Optional[str] = None):
 def get_vectorstore():
     if not os.path.exists(PERSIST_DIRECTORY):
         return None
-    embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
-    return Chroma(persist_directory=PERSIST_DIRECTORY, embedding_function=embeddings)
+    try:
+        embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+        client     = chromadb.PersistentClient(path=PERSIST_DIRECTORY)
+        return Chroma(client=client, embedding_function=embeddings)
+    except Exception as e:
+        print(f"[get_vectorstore] Error loading vector store: {e}")
+        return None
 
 
 @st.cache_resource
@@ -1020,11 +1040,25 @@ def summarize_node(state: GraphState) -> GraphState:
         map_prompt = (
             f"You are summarizing a section of the document '{filename}' "
             f"(batch {idx + 1} of {len(batches)}).\n\n"
-            "Extract and list the key points from this section. "
-            "Focus on: objectives, methods, technologies, workflow steps, "
-            "results, and conclusions. Be concise but complete.\n\n"
+             "Your task is to extract the most important information from this section. "
+            "Only use information explicitly present in the text. Do not make assumptions"
+            "or add external knowledge.\n\n"
+             "Identify:\n"
+            "- Main objective or purpose\n"
+            "- Important concepts\n"
+            "- Methods, algorithms, or techniques\n"
+            "- Technologies, tools, or frameworks mentioned\n"
+            "- Workflow or process steps\n"
+            "- Key findings, results, or conclusions\n"
+            "- Important numbers, dates, or statistics (if any)\n"
+            "- Definitions or explanations of important terms\n\n"
+
+            "Return the output as concise bullet points. Remove repeated information "
+            "and preserve important technical details.\n\n"
+
             f"--- DOCUMENT SECTION ---\n{batch_text}\n--- END SECTION ---\n\n"
-            "Key points from this section:"
+
+            "Key points:"
         )
         try:
             resp    = invoke_with_fallback(map_prompt, preferred_model=preferred_model)
@@ -1540,7 +1574,7 @@ def render_sidebar():
         st.markdown('</div>', unsafe_allow_html=True)
 
         # ── System Status ──────────────────────────────────────────────────────
-        chroma_ok = os.path.exists(PERSIST_DIRECTORY)
+        chroma_ok = os.path.exists(PERSIST_DIRECTORY) and (get_vectorstore() is not None)
         st.markdown(f"""
         <div class="sb-section sb-section-last">
           <div class="sb-label"><span class="sb-label-icon">⬡</span>System</div>

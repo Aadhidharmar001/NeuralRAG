@@ -6,7 +6,14 @@ from langgraph.graph import START, StateGraph, MessagesState
 from langgraph.prebuilt import tools_condition, ToolNode
 from dotenv import load_dotenv
 
-load_dotenv()
+# Load environment variables from the parent directory of this script's directory if it exists, otherwise fall back to CWD.
+_script_dir = os.path.dirname(os.path.abspath(__file__))
+_possible_dotenv = os.path.join(os.path.dirname(_script_dir), ".env")
+if os.path.exists(_possible_dotenv):
+    load_dotenv(_possible_dotenv)
+else:
+    load_dotenv()
+
 
 os.environ["GROQ_API_KEY"] = os.getenv("GROQ_API_KEY")
 
