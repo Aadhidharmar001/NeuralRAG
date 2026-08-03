@@ -261,37 +261,38 @@ def _friendly_model_error_message(error: Exception) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 CUSTOM_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
-  --bg-base: #04060d;
-  --bg-surface: rgba(10, 15, 30, 0.6);
-  --bg-sidebar: rgba(6, 8, 18, 0.85);
-  --bg-card: rgba(15, 22, 42, 0.45);
-  --bg-hover: rgba(56, 189, 248, 0.08);
+  --bg-base: #060913;
+  --bg-surface: rgba(12, 18, 36, 0.65);
+  --bg-sidebar: rgba(8, 12, 24, 0.88);
+  --bg-card: rgba(18, 26, 48, 0.5);
+  --bg-hover: rgba(0, 242, 254, 0.08);
   --accent-cyan: #00F2FE;
   --accent-violet: #8A4FFF;
+  --neon-pink: #FF2E93;
   --accent-gradient: linear-gradient(135deg, #00F2FE 0%, #8A4FFF 100%);
-  --border-glass: rgba(255, 255, 255, 0.05);
-  --border-glow: rgba(0, 242, 254, 0.25);
+  --border-glass: rgba(255, 255, 255, 0.07);
+  --border-glow: rgba(0, 242, 254, 0.35);
   --text-high: #F8FAFC;
   --text-mid: #94A3B8;
   --text-low: #64748B;
   --green: #05F2C7;
-  --green-dim: rgba(5, 242, 199, 0.08);
-  --green-border: rgba(5, 242, 199, 0.25);
+  --green-dim: rgba(5, 242, 199, 0.1);
+  --green-border: rgba(5, 242, 199, 0.3);
   --amber: #fbbf24;
-  --amber-dim: rgba(251, 191, 36, 0.08);
-  --amber-border: rgba(251, 191, 36, 0.25);
+  --amber-dim: rgba(251, 191, 36, 0.1);
+  --amber-border: rgba(251, 191, 36, 0.3);
   --red: #FF2E93;
-  --red-dim: rgba(255, 46, 147, 0.08);
-  --red-border: rgba(255, 46, 147, 0.25);
+  --red-dim: rgba(255, 46, 147, 0.1);
+  --red-border: rgba(255, 46, 147, 0.3);
   --purple: #A78BFA;
-  --purple-dim: rgba(167, 139, 250, 0.08);
-  --purple-border: rgba(167, 139, 250, 0.25);
+  --purple-dim: rgba(167, 139, 250, 0.1);
+  --purple-border: rgba(167, 139, 250, 0.3);
   --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -309,31 +310,31 @@ body::before {
   content: '';
   position: fixed; inset: 0;
   background-image: 
-    radial-gradient(circle at 10% 0%, rgba(138, 79, 255, 0.05) 0%, transparent 35%),
-    radial-gradient(circle at 90% 100%, rgba(0, 242, 254, 0.05) 0%, transparent 35%),
-    linear-gradient(rgba(255,255,255,0.003) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.003) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+    radial-gradient(circle at 15% 10%, rgba(138, 79, 255, 0.07) 0%, transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(0, 242, 254, 0.07) 0%, transparent 40%),
+    linear-gradient(rgba(255,255,255,0.004) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.004) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
   pointer-events: none;
   z-index: 0;
 }
 
-/* Streamlit Header Override */
+/* Streamlit Header & Navigation Overrides */
 [data-testid='stHeader'] { background: transparent !important; height: 0 !important; }
-[data-testid='stBottom'], [data-testid='stBottomContainer'] { background: transparent !important; background-color: transparent !important; }
+[data-testid='stBottom'], [data-testid='stBottomContainer'], [data-testid='stBottomBlockContainer'], .stBottom { background: transparent !important; background-color: transparent !important; }
 #MainMenu, footer, [data-testid='stDecoration'] { display: none !important; }
-.block-container { padding: 3rem 2.5rem 6rem !important; max-width: 960px !important; margin: 0 auto !important; }
+.block-container { padding: 2.5rem 2.5rem 6rem !important; max-width: 980px !important; margin: 0 auto !important; }
 
 /* Custom Scrollbar */
-::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: var(--bg-base); }
-::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--accent-cyan); }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-cyan); box-shadow: 0 0 10px var(--accent-cyan); }
 
 /* Sidebar Layout */
 section[data-testid="stSidebar"] {
   background: var(--bg-sidebar) !important;
-  backdrop-filter: blur(25px) !important;
+  backdrop-filter: blur(28px) !important;
   border-right: 1px solid var(--border-glass) !important;
 }
 section[data-testid="stSidebar"] > div { padding: 0 !important; }
@@ -344,12 +345,12 @@ section[data-testid="stSidebar"] > div { padding: 0 !important; }
   border-bottom: 1px solid var(--border-glass);
 }
 .brand-logo-svg {
-  filter: drop-shadow(0 0 8px rgba(0, 242, 254, 0.3));
+  filter: drop-shadow(0 0 12px rgba(0, 242, 254, 0.4));
 }
 .sb-brand-name {
   font-family: 'Outfit', sans-serif;
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: 1.3rem;
   letter-spacing: -0.02em;
   background: linear-gradient(135deg, #00F2FE, #8A4FFF);
   -webkit-background-clip: text;
@@ -375,7 +376,7 @@ section[data-testid="stSidebar"] > div { padding: 0 !important; }
 /* Radio Button Redesign */
 div[data-testid="stRadio"] > div { flex-direction: column; gap: 8px; }
 div[data-testid="stRadio"] label {
-  background: rgba(15, 22, 42, 0.35) !important;
+  background: rgba(15, 22, 42, 0.4) !important;
   border: 1px solid var(--border-glass) !important;
   border-radius: var(--radius-sm) !important;
   padding: 10px 14px !important;
@@ -386,30 +387,32 @@ div[data-testid="stRadio"] label {
   display: flex !important;
 }
 div[data-testid="stRadio"] label:hover {
-  border-color: rgba(0, 242, 254, 0.25) !important;
-  background: rgba(0, 242, 254, 0.03) !important;
+  border-color: rgba(0, 242, 254, 0.3) !important;
+  background: rgba(0, 242, 254, 0.04) !important;
   color: var(--text-high) !important;
-  transform: translateX(2px);
+  transform: translateX(3px);
 }
 div[data-testid="stRadio"] label:has(input:checked) {
-  background: linear-gradient(135deg, rgba(0, 242, 254, 0.1), rgba(138, 79, 255, 0.06)) !important;
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.12), rgba(138, 79, 255, 0.08)) !important;
   border-color: var(--accent-cyan) !important;
   color: var(--text-high) !important;
-  box-shadow: 0 0 15px rgba(0, 242, 254, 0.15) !important;
+  box-shadow: 0 0 18px rgba(0, 242, 254, 0.18) !important;
 }
 div[data-testid="stRadio"] input[type="radio"] { display: none !important; }
 div[data-testid="stRadio"] div[data-testid="stMarkdownContainer"] { margin-left: 0 !important; }
 
 /* File Uploader styling */
 section[data-testid="stSidebar"] .stFileUploader section {
-  background: rgba(10, 15, 30, 0.4) !important;
-  border: 1px dashed rgba(0, 242, 254, 0.15) !important;
+  background: rgba(10, 15, 30, 0.45) !important;
+  border: 1px dashed rgba(0, 242, 254, 0.25) !important;
   border-radius: var(--radius-md) !important;
-  padding: 0.8rem !important;
+  padding: 0.9rem !important;
+  transition: all 0.3s ease !important;
 }
 section[data-testid="stSidebar"] .stFileUploader section:hover {
   border-color: var(--accent-cyan) !important;
-  background: rgba(0, 242, 254, 0.02) !important;
+  background: rgba(0, 242, 254, 0.04) !important;
+  box-shadow: 0 0 15px rgba(0, 242, 254, 0.15) !important;
 }
 
 /* File Row & Domain Card lists */
@@ -423,9 +426,9 @@ section[data-testid="stSidebar"] .stFileUploader section:hover {
   transition: all 0.25s ease;
 }
 .sb-file-row:hover {
-  border-color: rgba(0, 242, 254, 0.25);
-  background: rgba(0, 242, 254, 0.03);
-  transform: translateX(2px);
+  border-color: rgba(0, 242, 254, 0.3);
+  background: rgba(0, 242, 254, 0.04);
+  transform: translateX(3px);
 }
 .sb-file-icon { color: var(--accent-cyan); font-size: 12px; }
 .sb-file-name { font-size: 0.78rem; color: var(--text-mid); font-family: 'JetBrains Mono', monospace; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -441,43 +444,51 @@ section[data-testid="stSidebar"] .stFileUploader section:hover {
 .sb-status.ok { background: var(--green-dim); color: var(--green); border: 1px solid var(--green-border); }
 .sb-status.warn { background: var(--amber-dim); color: var(--amber); border: 1px solid var(--amber-border); }
 .sb-status.err { background: var(--red-dim); color: var(--red); border: 1px solid var(--red-border); }
-.sb-status .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
+.sb-status .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
 
 /* Input box & selectbox override */
 div[data-baseweb="select"] > div,
 input[data-testid="stTextInput"] {
-  background: rgba(15, 22, 42, 0.5) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: rgba(15, 22, 42, 0.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
   border-radius: var(--radius-sm) !important;
   color: var(--text-high) !important;
 }
 div[data-baseweb="select"] > div:hover,
 input[data-testid="stTextInput"]:hover {
-  border-color: rgba(0, 242, 254, 0.25) !important;
+  border-color: rgba(0, 242, 254, 0.3) !important;
 }
 
-/* System telemetry card */
-.sb-stat-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 0.78rem; }
-.sb-stat-label { color: var(--text-low); }
-.sb-stat-value { color: var(--text-mid); font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; }
-.sb-stat-value.ok { color: var(--green); text-shadow: 0 0 8px rgba(5, 242, 199, 0.3); }
-.sb-stat-value.err { color: var(--red); }
+/* Telemetry Header Bar */
+.telemetry-bar {
+  display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap; margin-top: 10px;
+}
+.telemetry-item {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px; background: rgba(18, 26, 48, 0.6);
+  border: 1px solid var(--border-glass); border-radius: 100px;
+  font-size: 0.72rem; font-family: 'JetBrains Mono', monospace;
+  color: var(--text-mid); backdrop-filter: blur(10px);
+}
+.telemetry-item .val { color: var(--accent-cyan); font-weight: 600; }
+.telemetry-item .val.green { color: var(--green); }
 
 /* Buttons styling */
 .stButton > button {
-  background: rgba(15, 22, 42, 0.6) !important;
+  background: rgba(18, 26, 48, 0.65) !important;
   color: var(--text-high) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
   border-radius: var(--radius-sm) !important;
   font-family: 'Outfit', sans-serif !important;
   padding: 0.5rem 1.2rem !important;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 .stButton > button:hover {
-  background: linear-gradient(135deg, rgba(0, 242, 254, 0.12), rgba(138, 79, 255, 0.08)) !important;
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.15), rgba(138, 79, 255, 0.1)) !important;
   border-color: var(--accent-cyan) !important;
-  box-shadow: 0 0 15px rgba(0, 242, 254, 0.2) !important;
-  transform: translateY(-1px) !important;
+  box-shadow: 0 0 18px rgba(0, 242, 254, 0.22) !important;
+  transform: translateY(-2px) !important;
 }
 
 /* Header locks */
@@ -488,92 +499,75 @@ input[data-testid="stTextInput"]:hover {
 }
 .page-header-left { display: flex; align-items: center; gap: 14px; }
 .page-header-title {
-  font-size: 1.5rem; font-weight: 700;
+  font-size: 1.6rem; font-weight: 700;
   letter-spacing: -0.03em;
-  background: linear-gradient(135deg, #00F2FE, #8A4FFF);
+  background: linear-gradient(135deg, #00F2FE 0%, #8A4FFF 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 .page-header-sub { font-size: 0.8rem; color: var(--text-low); margin-top: 2px; }
 .live-pill {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 12px; background: rgba(5, 242, 199, 0.08);
-  border: 1px solid rgba(5, 242, 199, 0.2); border-radius: 100px;
+  padding: 4px 14px; background: rgba(5, 242, 199, 0.08);
+  border: 1px solid rgba(5, 242, 199, 0.25); border-radius: 100px;
   font-size: 0.68rem; font-weight: 600; color: var(--green);
   font-family: 'JetBrains Mono', monospace; letter-spacing: 0.08em;
-  box-shadow: 0 0 10px rgba(5, 242, 199, 0.15);
+  box-shadow: 0 0 12px rgba(5, 242, 199, 0.2);
 }
-.live-pill .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+.live-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
 
 /* Empty state / Welcome screen */
 .welcome-wrap { display: flex; flex-direction: column; align-items: center; padding: 2.5rem 0; text-align: center; }
-.welcome-logo-container { margin-bottom: 1.5rem; filter: drop-shadow(0 0 15px rgba(0, 242, 254, 0.4)); }
-.welcome-title { font-size: 2.25rem; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 0.75rem; }
+.welcome-logo-container { margin-bottom: 1.5rem; filter: drop-shadow(0 0 20px rgba(0, 242, 254, 0.45)); }
+.welcome-title { font-size: 2.35rem; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 0.75rem; }
 .welcome-title span { background: linear-gradient(135deg, #00F2FE, #8A4FFF); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-.welcome-sub { font-size: 0.95rem; color: var(--text-mid); max-width: 500px; margin-bottom: 2.5rem; line-height: 1.6; }
+.welcome-sub { font-size: 0.95rem; color: var(--text-mid); max-width: 520px; margin-bottom: 2.5rem; line-height: 1.6; }
 
-.welcome-grid {
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
-  width: 100%; max-width: 680px; margin-bottom: 2.5rem;
-}
-.welcome-card {
-  background: rgba(15, 22, 42, 0.35);
+/* Stepper Workflow Visualizer */
+.trace-wrap {
+  background: rgba(12, 18, 36, 0.7);
   border: 1px solid var(--border-glass);
   border-radius: var(--radius-md);
-  padding: 1.25rem; text-align: left; cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  display: flex; flex-direction: column; gap: 6px;
-  position: relative; overflow: hidden;
+  padding: 1.25rem 1.5rem; margin: 1rem 0 1.5rem;
+  backdrop-filter: blur(15px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
 }
-.welcome-card::before {
-  content: ''; position: absolute; inset: 0;
-  background: linear-gradient(135deg, rgba(0, 242, 254, 0.03), rgba(138, 79, 255, 0.03));
-  opacity: 0; transition: opacity 0.3s ease;
+.trace-title {
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--accent-cyan); margin-bottom: 1rem; display: flex; align-items: center; gap: 6px;
 }
-.welcome-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(0, 242, 254, 0.3);
-  box-shadow: 0 10px 30px -10px rgba(0, 242, 254, 0.15), 0 0 15px rgba(138, 79, 255, 0.05);
-}
-.welcome-card:hover::before { opacity: 1; }
-.welcome-card-icon { font-size: 20px; margin-bottom: 4px; }
-.welcome-card-title { font-size: 0.925rem; font-weight: 600; color: var(--text-high); }
-.welcome-card-desc { font-size: 0.78rem; color: var(--text-low); line-height: 1.45; }
-
-/* Stepper Stepper Workflow */
 .stepper { display: flex; flex-direction: column; gap: 12px; width: 100%; }
 .step { display: flex; align-items: center; gap: 16px; position: relative; padding: 4px 0; }
 .step::after {
   content: ''; position: absolute; left: 16px; top: 34px; bottom: -20px;
-  width: 2px; background: rgba(255, 255, 255, 0.05); z-index: 1;
+  width: 2px; background: rgba(255, 255, 255, 0.07); z-index: 1;
 }
 .step:last-child::after { display: none; }
 .step-icon-outer {
   width: 34px; height: 34px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: rgba(15, 22, 42, 0.6);
-  border: 2px solid rgba(255, 255, 255, 0.05);
+  border: 2px solid rgba(255, 255, 255, 0.07);
   position: relative; z-index: 2;
   transition: all 0.3s ease;
 }
 .step-icon-inner { width: 10px; height: 10px; border-radius: 50%; background: var(--text-low); }
 
 /* Stepper Status variations */
-.step.done .step-icon-outer { border-color: var(--green); background: var(--green-dim); box-shadow: 0 0 10px rgba(5, 242, 199, 0.15); }
+.step.done .step-icon-outer { border-color: var(--green); background: var(--green-dim); box-shadow: 0 0 12px rgba(5, 242, 199, 0.2); }
 .step.done .step-icon-inner { background: var(--green); }
-.step.done::after { background: var(--green); opacity: 0.4; }
+.step.done::after { background: var(--green); opacity: 0.5; }
 
 .step.running .step-icon-outer {
-  border-color: var(--accent-cyan); background: rgba(0, 242, 254, 0.05);
-  box-shadow: 0 0 12px rgba(0, 242, 254, 0.2);
+  border-color: var(--accent-cyan); background: rgba(0, 242, 254, 0.08);
+  box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
   animation: pulse-border 1.5s infinite alternate;
 }
 .step.running .step-icon-inner { background: var(--accent-cyan); animation: pulse 1.5s infinite; }
 
 .step.blocked .step-icon-outer { border-color: var(--red); background: var(--red-dim); }
 .step.blocked .step-icon-inner { background: var(--red); }
-
-.step.skipped { opacity: 0.5; }
+.step.skipped { opacity: 0.45; }
 
 .step-content { display: flex; flex-direction: column; }
 .step-name { font-size: 0.85rem; font-weight: 600; color: var(--text-high); }
@@ -583,104 +577,156 @@ input[data-testid="stTextInput"]:hover {
 .msg-wrap { display: flex; flex-direction: column; gap: 0; }
 .msg-user { display: flex; justify-content: flex-end; margin: 1rem 0; animation: msgIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) both; }
 .msg-user-bubble {
-  max-width: 75%;
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(79, 70, 229, 0.15));
-  border: 1px solid rgba(99, 102, 241, 0.3);
-  border-radius: 18px 18px 4px 18px; padding: 1rem 1.25rem;
-  font-size: 0.925rem; color: var(--text-high); line-height: 1.65;
-  box-shadow: 0 4px 15px rgba(99, 102, 241, 0.05);
+  max-width: 78%;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.18), rgba(79, 70, 229, 0.18));
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  border-radius: 20px 20px 4px 20px; padding: 1rem 1.35rem;
+  font-size: 0.935rem; color: var(--text-high); line-height: 1.65;
+  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.08);
 }
 
-.msg-ai { display: flex; align-items: flex-start; gap: 16px; margin: 1rem 0; animation: msgIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.msg-ai { display: flex; align-items: flex-start; gap: 16px; margin: 1.2rem 0; animation: msgIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) both; }
 .msg-ai-avatar {
-  width: 36px; height: 36px; border-radius: 50%;
+  width: 38px; height: 38px; border-radius: 50%;
   background: linear-gradient(135deg, #00F2FE, #8A4FFF);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   display: flex; align-items: center; justify-content: center;
   font-size: 16px; color: white; flex-shrink: 0;
-  box-shadow: 0 0 10px rgba(0, 242, 254, 0.2);
+  box-shadow: 0 0 14px rgba(0, 242, 254, 0.3);
 }
 .msg-ai-body {
   flex: 1; min-width: 0;
-  background: rgba(15, 22, 42, 0.35);
+  background: rgba(15, 22, 42, 0.45);
   border: 1px solid var(--border-glass);
-  border-radius: var(--radius-md); padding: 1.25rem;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-md); padding: 1.35rem;
+  backdrop-filter: blur(15px);
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+  transition: border-color 0.3s ease;
 }
-.msg-ai-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 0.75rem; }
-.msg-ai-name { font-size: 0.8rem; font-weight: 600; color: var(--text-high); }
+.msg-ai-body:hover { border-color: rgba(0, 242, 254, 0.2); }
+.msg-ai-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem; flex-wrap: wrap; gap: 8px; }
+.msg-ai-meta-left { display: flex; align-items: center; gap: 8px; }
+.msg-ai-name { font-size: 0.82rem; font-weight: 600; color: var(--text-high); }
 
-.msg-ai-content { font-size: 0.925rem; color: var(--text-mid); line-height: 1.75; }
-.msg-ai-content p { margin: 0 0 0.8em; }
-.msg-ai-content p:last-child { margin-bottom: 0; }
-.msg-ai-content strong { color: var(--text-high); font-weight: 600; }
-.msg-ai-content em { color: var(--text-mid); }
-.msg-ai-content code {
-  background: rgba(15, 22, 42, 0.6);
-  border: 1px solid var(--border-glass);
-  border-radius: 4px; padding: 2px 6px;
-  font-family: 'JetBrains Mono', monospace; font-size: 0.82em; color: var(--accent-cyan);
+/* Interactive Action Toolbar */
+.msg-actions { display: flex; align-items: center; gap: 6px; margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border-glass); }
+.action-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px; background: rgba(18, 26, 48, 0.6);
+  border: 1px solid var(--border-glass); border-radius: var(--radius-sm);
+  color: var(--text-mid); font-size: 0.72rem; font-family: 'Outfit', sans-serif;
+  cursor: pointer; transition: all 0.2s ease; user-select: none;
 }
-.msg-ai-content h1, .msg-ai-content h2, .msg-ai-content h3 { color: var(--text-high); font-weight: 600; margin: 1.2em 0 0.5em; letter-spacing: -0.015em; }
-.msg-ai-content h1 { font-size: 1.25rem; }
-.msg-ai-content h2 { font-size: 1.15rem; }
-.msg-ai-content h3 { font-size: 1rem; }
+.action-btn:hover {
+  background: rgba(0, 242, 254, 0.1); border-color: var(--accent-cyan);
+  color: var(--text-high); transform: translateY(-1px);
+}
+.action-btn.active {
+  background: rgba(5, 242, 199, 0.12); border-color: var(--green); color: var(--green);
+}
+.soundwave { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
+.soundwave span { width: 2px; height: 100%; background: var(--accent-cyan); border-radius: 1px; animation: wave 1s infinite ease-in-out; }
+.soundwave span:nth-child(1) { animation-delay: 0s; }
+.soundwave span:nth-child(2) { animation-delay: 0.2s; }
+.soundwave span:nth-child(3) { animation-delay: 0.4s; }
 
-/* Source footer elements */
-.msg-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-glass); }
-.msg-source-label { font-size: 0.7rem; color: var(--text-low); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; margin-right: 4px; }
+/* Source footer & Score Gauges */
+.msg-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border-glass); }
+.msg-source-label { font-size: 0.7rem; color: var(--text-low); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; margin-right: 2px; }
 .src-pill {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 3px 10px; border-radius: 100px;
-  font-size: 0.7rem; font-weight: 500; font-family: 'JetBrains Mono', monospace;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 11px; border-radius: 100px;
+  font-size: 0.72rem; font-weight: 500; font-family: 'JetBrains Mono', monospace;
   border: 1px solid; transition: all 0.2s ease;
 }
-.src-pill.rag { background: rgba(0, 242, 254, 0.06); color: var(--accent-cyan); border-color: rgba(0, 242, 254, 0.15); }
-.src-pill.web { background: rgba(52, 211, 153, 0.06); color: var(--green); border-color: rgba(52, 211, 153, 0.15); }
-.src-pill:hover { transform: translateY(-1px); border-color: currentColor; }
+.src-pill.rag { background: rgba(0, 242, 254, 0.07); color: var(--accent-cyan); border-color: rgba(0, 242, 254, 0.2); }
+.src-pill.web { background: rgba(5, 242, 199, 0.07); color: var(--green); border-color: rgba(5, 242, 199, 0.2); }
+.src-pill:hover { transform: translateY(-1px); border-color: currentColor; box-shadow: 0 0 10px rgba(0, 242, 254, 0.15); }
 
 /* Chat inputs overrides */
 .stChatInput > div {
-  background: rgba(15, 22, 42, 0.75) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: rgba(15, 22, 42, 0.8) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
   border-radius: var(--radius-lg) !important;
-  backdrop-filter: blur(20px) !important;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4) !important;
+  backdrop-filter: blur(22px) !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45) !important;
   transition: all 0.3s ease !important;
 }
 .stChatInput > div:focus-within {
   border-color: var(--accent-cyan) !important;
-  box-shadow: 0 0 20px rgba(0, 242, 254, 0.25), 0 10px 40px rgba(0, 0, 0, 0.4) !important;
+  box-shadow: 0 0 24px rgba(0, 242, 254, 0.3), 0 10px 40px rgba(0, 0, 0, 0.45) !important;
 }
 
 /* Summary Card styler */
-.summary-card { background: rgba(15, 22, 42, 0.4); border: 1px solid var(--border-glass); border-radius: var(--radius-md); overflow: hidden; }
+.summary-card { background: rgba(15, 22, 42, 0.45); border: 1px solid var(--border-glass); border-radius: var(--radius-md); overflow: hidden; }
 .summary-header {
-  background: linear-gradient(135deg, rgba(138, 79, 255, 0.12), rgba(0, 242, 254, 0.08));
+  background: linear-gradient(135deg, rgba(138, 79, 255, 0.15), rgba(0, 242, 254, 0.1));
   border-bottom: 1px solid var(--border-glass); padding: 1.25rem;
   display: flex; align-items: center; gap: 12px;
 }
 .summary-header-icon {
-  width: 32px; height: 32px; border-radius: 6px;
-  background: rgba(138, 79, 255, 0.1); border: 1px solid rgba(138, 79, 255, 0.2);
+  width: 34px; height: 34px; border-radius: 8px;
+  background: rgba(138, 79, 255, 0.12); border: 1px solid rgba(138, 79, 255, 0.25);
   display: flex; align-items: center; justify-content: center;
   font-size: 16px; color: var(--purple); flex-shrink: 0;
 }
 .summary-header-title { font-size: 0.95rem; font-weight: 600; color: var(--text-high); }
 .summary-header-sub { font-size: 0.72rem; color: var(--text-low); font-family: 'JetBrains Mono', monospace; margin-top: 1px; }
-.summary-body { padding: 1.5rem; font-size: 0.925rem; line-height: 1.75; color: var(--text-mid); }
-.summary-body h2 { font-size: 1.05rem; color: var(--purple); margin-top: 1.25rem; }
-.summary-body ul { padding-left: 1.4em; }
+.summary-body { padding: 1.5rem; font-size: 0.935rem; line-height: 1.75; color: var(--text-mid); }
 
 /* Dynamic Animations */
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-@keyframes pulse-border { 0% { border-color: rgba(0, 242, 254, 0.1); } 100% { border-color: rgba(0, 242, 254, 0.6); } }
-@keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes rotate { 100% { transform: rotate(360deg); } }
+@keyframes pulse-border { 0% { border-color: rgba(0, 242, 254, 0.15); } 100% { border-color: rgba(0, 242, 254, 0.7); } }
+@keyframes msgIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes wave { 0%, 100% { height: 3px; } 50% { height: 10px; } }
 </style>
+
+<script>
+window.speakText = function(btn, text) {
+  if ('speechSynthesis' in window) {
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      btn.classList.remove('active');
+      btn.querySelector('.btn-label').innerText = '🔊 Listen';
+      return;
+    }
+    var cleanText = text.replace(/<[^>]*>?/gm, '').replace(/[*_#`~]/g, '');
+    var utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.rate = 1.0;
+    utterance.onend = function() {
+      btn.classList.remove('active');
+      btn.querySelector('.btn-label').innerText = '🔊 Listen';
+    };
+    window.speechSynthesis.speak(utterance);
+    btn.classList.add('active');
+    btn.querySelector('.btn-label').innerText = '⏸ Pause';
+  } else {
+    alert('Text-to-speech is not supported in this browser.');
+  }
+};
+
+window.copyToClipboard = function(btn, text) {
+  var cleanText = text.replace(/<[^>]*>?/gm, '');
+  navigator.clipboard.writeText(cleanText).then(function() {
+    var label = btn.querySelector('.btn-label');
+    var oldText = label.innerText;
+    label.innerText = '✓ Copied!';
+    btn.style.color = '#05F2C7';
+    setTimeout(function() {
+      label.innerText = oldText;
+      btn.style.color = '';
+    }, 2000);
+  });
+};
+
+window.toggleReaction = function(btn) {
+  btn.classList.toggle('active');
+};
+</script>
 """
 
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -796,15 +842,15 @@ def load_all_pdf_pages(workspace: Optional[str] = None) -> dict[str, List[Docume
 #   Scales to arbitrarily large documents.
 
 SUMMARY_SINGLEPASS_PAGE_LIMIT = 50       # pages; docs at-or-below use single-pass
-SUMMARY_SINGLEPASS_CHARS      = 5_500    # max total content chars for single-pass
-SUMMARY_BATCH_CHARS           = 3_500    # max chars per map-step batch
-SUMMARY_REDUCE_CHARS          = 3_000    # max chars of partial summaries for reduce
+SUMMARY_SINGLEPASS_CHARS      = 120_000  # max total content chars for single-pass (~30k tokens)
+SUMMARY_BATCH_CHARS           = 8_000    # max chars per map-step batch
+SUMMARY_REDUCE_CHARS          = 100_000  # max chars of partial summaries for reduce
 
 
 def _chunk_pages_for_map(
     pdf_map: dict[str, List[Document]]
 ) -> tuple[List[tuple[str, str]], List[str]]:
-    """Split all PDF pages into small text batches safe for the 8k-TPM model.
+    """Split all PDF pages into text batches safe for LLM context window.
 
     Returns:
         batches   — list of (filename_label, batch_text) tuples
@@ -884,18 +930,12 @@ def _total_page_count(pdf_map: dict[str, List[Document]]) -> int:
 
 
 def _build_singlepass_context(pdf_map: dict[str, List[Document]]) -> str:
-    """Concatenate all page text up to SUMMARY_SINGLEPASS_CHARS.
-
-    Pages are sampled evenly when the document is too long to fit in full,
-    so the LLM always sees content from the beginning, middle, and end rather
-    than just the first N pages.
-    """
+    """Concatenate all page text up to SUMMARY_SINGLEPASS_CHARS."""
     all_pages: List[tuple[str, Document]] = []
     for filename, pages in pdf_map.items():
         for doc in pages:
             all_pages.append((filename, doc))
 
-    # Quick check: does everything fit without sampling?
     full_text_parts: List[str] = []
     total = 0
     for filename, doc in all_pages:
@@ -905,45 +945,18 @@ def _build_singlepass_context(pdf_map: dict[str, List[Document]]) -> str:
             continue
         part = f"[{filename} · Page {int(page_num)+1 if isinstance(page_num, int) else page_num}]\n{text}"
         if total + len(part) > SUMMARY_SINGLEPASS_CHARS:
-            # Doesn't fit in full — fall through to sampling below
             break
         full_text_parts.append(part)
         total += len(part)
-    else:
-        # Loop completed without breaking → everything fits
-        return "\n\n".join(full_text_parts)
 
-    # Evenly-spaced sampling: pick indices spread across the full page list
-    non_empty = [(fn, d) for fn, d in all_pages if d.page_content.strip()]
-    if not non_empty:
-        return ""
-
-    # Estimate how many pages we can fit
-    avg_page_chars = sum(len(d.page_content) for _, d in non_empty) / len(non_empty)
-    max_pages = max(1, int(SUMMARY_SINGLEPASS_CHARS / max(avg_page_chars, 1)))
-    step = max(1, len(non_empty) // max_pages)
-    sampled = non_empty[::step][:max_pages]
-
-    parts: List[str] = []
-    total = 0
-    for filename, doc in sampled:
-        page_num = doc.metadata.get("page", "?")
-        text     = doc.page_content.strip()
-        part = f"[{filename} · Page {int(page_num)+1 if isinstance(page_num, int) else page_num}]\n{text}"
-        if total + len(part) > SUMMARY_SINGLEPASS_CHARS:
-            break
-        parts.append(part)
-        total += len(part)
-
-    note = f"\n\n[Note: document sampled evenly — {len(sampled)} of {len(non_empty)} pages shown]"
-    return "\n\n".join(parts) + note
+    return "\n\n".join(full_text_parts)
 
 
 _SUMMARY_GUIDELINES = (
-    "1. **High-Level Overview**: Start with a concise overview of the document's main purpose, scope, and target audience.\n"
-    "2. **Key Themes & Sections**: Dynamically identify and present the main topics/sections of the document using descriptive markdown headings (e.g., `## Key Findings`, `## System Architecture`, `## Methodology`, etc.) that are specifically relevant to the actual document contents. Do NOT use a generic or rigid template if it does not fit the document.\n"
-    "3. **Thorough Details**: Within those sections, use bullet points to outline key details, naming specific tools, frameworks, metrics, and methods mentioned.\n"
-    "4. **Key Takeaways**: End with a brief summary of the main takeaways, limitations, or future directions."
+    "1. **Overview & Document Purpose**: Explain the main goal, scope, author/organization, and target audience.\n"
+    "2. **Exhaustive Unit & Section Breakdown**: Dynamically adapt markdown headings to match the actual units, modules, or sections of the document. Provide a detailed summary for EVERY single unit/section present in the document. Do NOT omit or skip any units or sections.\n"
+    "3. **In-Depth Technical Details**: For every section/unit, explicitly detail the specific problem statements, challenges, required components, success criteria, and tools/frameworks mentioned.\n"
+    "4. **Key Takeaways & Deliverables**: Conclude with overarching requirements, compliance standards, and production-readiness criteria."
 )
 
 
@@ -952,15 +965,7 @@ _SUMMARY_GUIDELINES = (
 # ─────────────────────────────────────────────────────────────────────────────
 
 def summarize_node(state: GraphState) -> GraphState:
-    """Adaptive summarization: single-pass for small docs, map-reduce for large ones.
-
-    Strategy selection (controlled by SUMMARY_SINGLEPASS_PAGE_LIMIT = 50):
-      ≤ 50 pages → SINGLE-PASS: all content in one LLM call (~1 API request).
-                   Fast, low latency, ideal for typical 10–30 page project reports.
-      > 50 pages → MAP-REDUCE : pages batched into SUMMARY_BATCH_CHARS chunks,
-                   each summarised independently, then merged in a REDUCE call.
-                   Scales to arbitrarily large documents within the 8k TPM limit.
-    """
+    """Adaptive summarization with full document coverage and dynamic section breakdown."""
     history  = state.get("history", [])
     pdf_map  = load_all_pdf_pages()
 
@@ -991,26 +996,26 @@ def summarize_node(state: GraphState) -> GraphState:
     )
 
     # ══════════════════════════════════════════════════════════════════════════
-    # SINGLE-PASS PATH  (small documents)
+    # SINGLE-PASS PATH  (small / medium documents)
     # ══════════════════════════════════════════════════════════════════════════
     if use_single_pass:
         context = _build_singlepass_context(pdf_map)
 
         prompt = (
             f"You are an expert document analyst. Document(s): {doc_list}\n\n"
-            "Produce a **comprehensive dynamic summary** tailored to the document structure and content, following these guidelines:\n\n"
+            "Produce an **exhaustive, highly detailed summary** that covers the ENTIRE document from start to finish.\n\n"
+            "CRITICAL INSTRUCTIONS:\n"
+            "- Do NOT use a rigid or generic template. Adapt your section headings to match the actual units, modules, or topics in the document (e.g. Unit 1: AI Asset Inventory, Unit 2: Identity & Access, Unit 3: Runtime Guardrails, etc.).\n"
+            "- Cover EVERY section, problem statement, challenge, and success criterion in detail across all pages.\n"
+            "- Be thorough and specific — name actual technologies, metrics, frameworks, and methods.\n\n"
             f"{_SUMMARY_GUIDELINES}\n\n"
-            "Guidelines:\n"
-            "- Be thorough and specific — name actual technologies, metrics, methods.\n"
-            "- Cover the entire document, not just the opening pages.\n"
-            "- Structure the output naturally with markdown headers, lists, and bold text based on the guidelines above.\n\n"
             f"Recent conversation:\n{history_text}\n\n"
             f"--- DOCUMENT CONTENT ---\n{context}\n--- END ---\n\n"
-            "Comprehensive document summary:"
+            "Detailed document summary:"
         )
 
         try:
-            print("[summarize_node] Single-pass: invoking LLM (1 API call)")
+            print("[summarize_node] Single-pass: invoking LLM")
             resp = invoke_with_fallback(prompt, preferred_model=preferred_model)
             return {
                 "answer":      resp.content,
@@ -1028,7 +1033,7 @@ def summarize_node(state: GraphState) -> GraphState:
             }
 
     # ══════════════════════════════════════════════════════════════════════════
-    # MAP-REDUCE PATH  (large documents)
+    # MAP-REDUCE PATH  (very large documents > 50 pages)
     # ══════════════════════════════════════════════════════════════════════════
     batches, _ = _chunk_pages_for_map(pdf_map)
     partial_summaries: List[str] = []
@@ -1040,25 +1045,9 @@ def summarize_node(state: GraphState) -> GraphState:
         map_prompt = (
             f"You are summarizing a section of the document '{filename}' "
             f"(batch {idx + 1} of {len(batches)}).\n\n"
-             "Your task is to extract the most important information from this section. "
-            "Only use information explicitly present in the text. Do not make assumptions"
-            "or add external knowledge.\n\n"
-             "Identify:\n"
-            "- Main objective or purpose\n"
-            "- Important concepts\n"
-            "- Methods, algorithms, or techniques\n"
-            "- Technologies, tools, or frameworks mentioned\n"
-            "- Workflow or process steps\n"
-            "- Key findings, results, or conclusions\n"
-            "- Important numbers, dates, or statistics (if any)\n"
-            "- Definitions or explanations of important terms\n\n"
-
-            "Return the output as concise bullet points. Remove repeated information "
-            "and preserve important technical details.\n\n"
-
+            "Extract ALL key information, problem statements, units, techniques, technologies, and requirements explicitly present in this section.\n\n"
             f"--- DOCUMENT SECTION ---\n{batch_text}\n--- END SECTION ---\n\n"
-
-            "Key points:"
+            "Detailed section extraction:"
         )
         try:
             resp    = invoke_with_fallback(map_prompt, preferred_model=preferred_model)
@@ -1082,17 +1071,17 @@ def summarize_node(state: GraphState) -> GraphState:
     # ── REDUCE phase ──────────────────────────────────────────────────────────
     combined = "\n\n".join(partial_summaries)
     if len(combined) > SUMMARY_REDUCE_CHARS:
-        combined = combined[:SUMMARY_REDUCE_CHARS] + "\n\n[...additional sections omitted...]"
+        combined = combined[:SUMMARY_REDUCE_CHARS]
 
     reduce_prompt = (
         f"You are an expert document analyst. Below are key-point extracts "
         f"from ALL sections of the document(s): {doc_list}\n\n"
-        "Synthesise these into a single **comprehensive dynamic summary** tailored to the document structure and content, following these guidelines:\n\n"
+        "Synthesise these into an **exhaustive, in-depth document summary** following these guidelines:\n\n"
+        "CRITICAL INSTRUCTIONS:\n"
+        "- Do NOT follow a generic or rigid template. Adapt markdown headings to match the actual units, modules, or sections of the document.\n"
+        "- Cover EVERY section and unit from beginning to end without skipping any topics.\n"
+        "- Include specific problem statements, challenges, requirements, technologies, and success criteria for each unit.\n\n"
         f"{_SUMMARY_GUIDELINES}\n\n"
-        "Guidelines:\n"
-        "- Cover the ENTIRE document, not just one part.\n"
-        "- Be thorough and specific — name actual technologies, metrics, methods.\n"
-        "- Structure the output naturally with markdown headers, lists, and bold text based on the guidelines above.\n\n"
         f"Recent conversation:\n{history_text}\n\n"
         f"--- EXTRACTED KEY POINTS ---\n{combined}\n--- END ---\n\n"
         "Comprehensive document summary:"
@@ -1605,10 +1594,14 @@ def render_sidebar():
 
 
 def render_header():
-    st.markdown("""
+    active_model = st.session_state.get("selected_model", DEFAULT_MODEL)
+    source_mode  = st.session_state.get("source_mode", "hybrid").upper()
+    chroma_ok    = os.path.exists(PERSIST_DIRECTORY) and (get_vectorstore() is not None)
+
+    st.markdown(f"""
     <div class="page-header">
       <div class="page-header-left">
-        <svg viewBox="0 0 100 100" width="30" height="30" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 0 8px rgba(0, 242, 254, 0.4));">
+        <svg viewBox="0 0 100 100" width="34" height="34" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.45));">
           <defs>
             <linearGradient id="headerLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#00F2FE" />
@@ -1620,22 +1613,27 @@ def render_header():
         </svg>
         <div>
           <div class="page-header-title">NeuralRAG</div>
-          <div class="page-header-sub">Intelligent document research &amp; retrieval</div>
+          <div class="page-header-sub">Intelligent document research &amp; retrieval platform</div>
+          <div class="telemetry-bar">
+            <span class="telemetry-item">Model: <span class="val">{active_model}</span></span>
+            <span class="telemetry-item">Mode: <span class="val">{source_mode}</span></span>
+            <span class="telemetry-item">VectorStore: <span class="val {'green' if chroma_ok else ''}">{'● Ready' if chroma_ok else '○ Empty'}</span></span>
+          </div>
         </div>
       </div>
       <div class="page-header-right">
-        <div class="live-pill"><span class="dot"></span>LIVE</div>
+        <div class="live-pill"><span class="dot"></span>LIVE SYSTEM</div>
       </div>
     </div>
     """, unsafe_allow_html=True)
 
 
 def render_empty_state():
-    """Welcome screen shown before the first message."""
+    """Welcome screen shown before the first message with interactive quick prompt cards."""
     st.markdown("""
     <div class="welcome-wrap">
       <div class="welcome-logo-container">
-        <svg viewBox="0 0 100 100" width="80" height="80" xmlns="http://www.w3.org/2000/svg">
+        <svg viewBox="0 0 100 100" width="84" height="84" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="welcomeLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#00F2FE" />
@@ -1660,45 +1658,42 @@ def render_empty_state():
       </div>
       <div class="welcome-title">Your <span>Knowledge</span> Intelligence</div>
       <div class="welcome-sub">
-        Upload documents, define trusted sources, and start exploring. NeuralRAG routes your queries dynamically across vector storage and web services to deliver fully grounded insights.
-      </div>
-
-      <div class="welcome-grid">
-        <div class="welcome-card" onclick="document.querySelector('textarea').value='Summarize the document'; document.querySelector('textarea').dispatchEvent(new Event('input', {bubbles:true}))">
-          <div class="welcome-card-icon">📋</div>
-          <div class="welcome-card-title">Summarize Document</div>
-          <div class="welcome-card-desc">Generate a dynamic, comprehensive summary tailored specifically to your document.</div>
-        </div>
-        <div class="welcome-card" onclick="document.querySelector('textarea').value='What is the methodology and results described in the document?'; document.querySelector('textarea').dispatchEvent(new Event('input', {bubbles:true}))">
-          <div class="welcome-card-icon">🔬</div>
-          <div class="welcome-card-title">Analyze Methodology</div>
-          <div class="welcome-card-desc">Drill down into structural techniques, methods, parameters, and findings.</div>
-        </div>
-        <div class="welcome-card" onclick="document.querySelector('textarea').value='What technologies or tools are used in this project?'; document.querySelector('textarea').dispatchEvent(new Event('input', {bubbles:true}))">
-          <div class="welcome-card-icon">🛠️</div>
-          <div class="welcome-card-title">Extract Tech Stack</div>
-          <div class="welcome-card-desc">List all key software, hardware libraries, database clusters, and frameworks.</div>
-        </div>
-        <div class="welcome-card" onclick="document.querySelector('textarea').value='Search trusted sources for the latest research related to this document'; document.querySelector('textarea').dispatchEvent(new Event('input', {bubbles:true}))">
-          <div class="welcome-card-icon">🌐</div>
-          <div class="welcome-card-title">Cross-Reference Web</div>
-          <div class="welcome-card-desc">Augment the document facts with real-time searches filtered through your trusted domains.</div>
-        </div>
+        Upload documents, define trusted web domains, or launch an instant preset query below to experience grounded AI retrieval.
       </div>
     </div>
     """, unsafe_allow_html=True)
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        if st.button("📋  Summarize Document\n\nGenerate a comprehensive summary of uploaded PDFs", use_container_width=True):
+            st.session_state.pending_prompt = "Summarize the document"
+            st.rerun()
+
+        if st.button("🛠️  Extract Tech Stack\n\nIdentify frameworks, tools, and technical specifications", use_container_width=True):
+            st.session_state.pending_prompt = "What technologies or tools are used in this project?"
+            st.rerun()
+
+    with col2:
+        if st.button("🔬  Analyze Methodology\n\nDrill into techniques, parameters, and findings", use_container_width=True):
+            st.session_state.pending_prompt = "What is the methodology and key findings described in the document?"
+            st.rerun()
+
+        if st.button("🌐  Cross-Reference Web\n\nSearch trusted domains for latest research insights", use_container_width=True):
+            st.session_state.pending_prompt = "Search trusted sources for the latest research related to this document"
+            st.rerun()
 
 
 def _badge_html(source_type: str) -> str:
     """Return the inline source-type badge HTML."""
     if source_type == "rag":
-        return '<span class="type-badge rag">📄 PDF Knowledge</span>'
+        return '<span class="type-badge rag" style="background:rgba(0, 242, 254, 0.08); color:var(--accent-cyan); border:1px solid rgba(0,242,254,0.25); padding:3px 10px; border-radius:100px; font-size:0.7rem; font-family:\'JetBrains Mono\', monospace;">📄 PDF Knowledge</span>'
     elif source_type == "web":
-        return '<span class="type-badge web">🌐 Trusted Web</span>'
+        return '<span class="type-badge web" style="background:rgba(5, 242, 199, 0.08); color:var(--green); border:1px solid rgba(5,242,199,0.25); padding:3px 10px; border-radius:100px; font-size:0.7rem; font-family:\'JetBrains Mono\', monospace;">🌐 Trusted Web</span>'
     elif source_type == "summary":
-        return '<span class="type-badge summary">◉ Document Summary</span>'
+        return '<span class="type-badge summary" style="background:rgba(167, 139, 250, 0.08); color:var(--purple); border:1px solid rgba(167,139,250,0.25); padding:3px 10px; border-radius:100px; font-size:0.7rem; font-family:\'JetBrains Mono\', monospace;">◉ Document Summary</span>'
     elif source_type in ("web_no_trusted", "web_no_trusted_config"):
-        return '<span class="type-badge err">⚠ Blocked</span>'
+        return '<span class="type-badge err" style="background:rgba(255, 46, 147, 0.08); color:var(--red); border:1px solid rgba(255,46,147,0.25); padding:3px 10px; border-radius:100px; font-size:0.7rem; font-family:\'JetBrains Mono\', monospace;">⚠ Blocked</span>'
     return ""
 
 
@@ -1708,6 +1703,7 @@ def render_message(
     source: str = None,
     source_type: str = None,
     domain_list: List[str] = None,
+    msg_id: int = 0,
 ):
     if role == "user":
         st.markdown(
@@ -1723,51 +1719,74 @@ def render_message(
     source_pills_html = ""
     if domain_list:
         pill_cls = "rag" if source_type in ("rag", "summary") else "web"
-        pills = "".join(f'<span class="src-pill {pill_cls}">{d}</span>' for d in domain_list)
+        pills = "".join(f'<span class="src-pill {pill_cls}">◈ {d}</span>' for d in domain_list)
         source_pills_html = (
             f'<div class="msg-sources">'
-            f'<span class="msg-source-label">Source</span>{pills}</div>'
+            f'<span class="msg-source-label">Sources</span>{pills}</div>'
         )
 
-    # For summaries, wrap content in the styled summary card
+    # Clean text content for JS attributes
+    safe_js_text = content.replace("'", "\\'").replace('"', '&quot;').replace('\n', ' ')
+
+    # Interactive Action Toolbar HTML (Text-to-Speech, Copy, Feedback Reactions)
+    actions_toolbar_html = f"""
+    <div class="msg-actions">
+      <button class="action-btn tts-btn" onclick="window.speakText(this, '{safe_js_text}')">
+        <span class="btn-label">🔊 Listen</span>
+      </button>
+      <button class="action-btn copy-btn" onclick="window.copyToClipboard(this, '{safe_js_text}')">
+        <span class="btn-label">📋 Copy</span>
+      </button>
+      <button class="action-btn reaction-btn" onclick="window.toggleReaction(this)">
+        <span>👍 Helpful</span>
+      </button>
+      <button class="action-btn reaction-btn" onclick="window.toggleReaction(this)">
+        <span>👎 Needs Work</span>
+      </button>
+    </div>
+    """
+
+    # Layout wrapper
     if source_type == "summary":
         doc_label = domain_list[0] if domain_list else "Document"
-        body_html = (
-            f'<div class="summary-card">'
-            f'<div class="summary-header">'
-            f'<div class="summary-header-icon">◉</div>'
-            f'<div>'
-            f'<div class="summary-header-title">Document Summary</div>'
-            f'<div class="summary-header-sub">{doc_label}</div>'
-            f'</div></div>'
-            f'<div class="summary-body">{content}</div>'
-            f'</div>'
-        )
-    else:
-        body_html = f'<div class="msg-ai-content">{content}</div>'
-
-    st.markdown(f"""
-    <div class="msg-ai">
-      <div class="msg-ai-avatar">
-        <svg viewBox="0 0 100 100" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
-          <polygon points="50,5 90,28 90,72 50,95 10,72 10,28" fill="none" stroke="white" stroke-width="12"/>
-          <circle cx="50" cy="50" r="16" fill="white"/>
-        </svg>
-      </div>
-      <div class="msg-ai-body">
-        <div class="msg-ai-meta">
-          <span class="msg-ai-name">NeuralRAG</span>
-          {badge}
+        st.markdown(f"""
+        <div class="summary-card" style="margin-top: 1rem;">
+          <div class="summary-header">
+            <div class="summary-header-icon">◉</div>
+            <div>
+              <div class="summary-header-title">Document Summary</div>
+              <div class="summary-header-sub">{doc_label}</div>
+            </div>
+            <div style="margin-left:auto">{badge}</div>
+          </div>
         </div>
-        {body_html}
-        {source_pills_html}
-      </div>
-    </div>
-    """, unsafe_allow_html=True)
+        """, unsafe_allow_html=True)
+    else:
+        st.markdown(f"""
+        <div class="msg-ai" style="margin-bottom: 0.5rem;">
+          <div class="msg-ai-avatar">
+            <svg viewBox="0 0 100 100" width="22" height="22" xmlns="http://www.w3.org/2000/svg">
+              <polygon points="50,5 90,28 90,72 50,95 10,72 10,28" fill="none" stroke="white" stroke-width="12"/>
+              <circle cx="50" cy="50" r="16" fill="white"/>
+            </svg>
+          </div>
+          <div class="msg-ai-meta-left" style="align-self: center;">
+            <span class="msg-ai-name">NeuralRAG</span>
+            {badge}
+          </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    # Native Streamlit markdown ensures full markdown syntax parsing (## headers, lists, bold)!
+    st.markdown(content)
+
+    if source_pills_html or actions_toolbar_html:
+        st.markdown(f"{source_pills_html}{actions_toolbar_html}", unsafe_allow_html=True)
 
     if source:
-        with st.expander("View source context", expanded=False):
+        with st.expander("🔍 View Grounded Source Context", expanded=False):
             st.code(source, language=None)
+
 
 
 def _get_step_status_svg(status: str) -> str:
@@ -1867,18 +1886,23 @@ def main():
     if not st.session_state.messages:
         render_empty_state()
     else:
-        for msg in st.session_state.messages:
+        for idx, msg in enumerate(st.session_state.messages):
             render_message(
                 role=msg["role"],
                 content=msg["content"],
                 source=msg.get("source"),
                 source_type=msg.get("source_type"),
                 domain_list=msg.get("domain_list"),
+                msg_id=idx,
             )
 
     st.write("")
 
-    if question := st.chat_input("Ask about your documents or search the web…"):
+    user_input = st.chat_input("Ask about your documents or search the web…")
+    pending_prompt = st.session_state.pop("pending_prompt", None)
+    question = user_input or pending_prompt
+
+    if question:
         st.session_state.messages.append({"role": "user", "content": question})
 
         trace_placeholder = st.empty()
