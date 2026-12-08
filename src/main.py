@@ -8,7 +8,9 @@ except ImportError:
 # ─────────────────────────────────────────────────────────────────────────────
 
 import streamlit as st
+import streamlit.components.v1 as components
 import os
+import html
 import chromadb
 import re            # ← P2: domain validation
 import json
@@ -27,6 +29,14 @@ from langgraph.graph import START, END, StateGraph
 
 from utils.config import DEFAULT_MODEL, SUPPORTED_MODELS
 from utils.rag_components import invoke_with_fallback
+from utils.ui_theme import (
+    CUSTOM_CSS,
+    brand_mark_svg,
+    build_action_bar_html,
+    build_langgraph_svg,
+    render_evidence_cards_html,
+    svg_icon,
+)
 
 
 from PIL import Image
@@ -48,6 +58,14 @@ if os.path.exists(_possible_dotenv):
     load_dotenv(_possible_dotenv)
 else:
     load_dotenv()
+
+# Bridge Streamlit Cloud st.secrets into os.environ when present
+try:
+    for _secret_key in ("GROQ_API_KEY", "TAVILY_API_KEY", "DEFAULT_MODEL"):
+        if not os.getenv(_secret_key) and _secret_key in st.secrets:
+            os.environ[_secret_key] = str(st.secrets[_secret_key])
+except Exception:
+    pass
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -99,22 +117,25 @@ def is_summary_intent(question: str) -> bool:
 # ─────────────────────────────────────────────────────────────────────────────
 
 def get_knowledge_base_dir(workspace: Optional[str] = None) -> str:
+    base = os.path.join(_script_dir, "knowledge-base")
     if workspace:
-        return os.path.join("knowledge-base", workspace)
-    return "knowledge-base"
+        return os.path.join(base, workspace)
+    return base
 
 
 def get_persist_directory(workspace: Optional[str] = None) -> str:
+    base = os.path.join(_script_dir, "chroma_db")
     if workspace:
-        return os.path.join("chroma_db", workspace)
-    return "chroma_db"
+        return os.path.join(base, workspace)
+    return base
 
 
 def get_trusted_sources_file(workspace: Optional[str] = None) -> str:
     if workspace:
-        os.makedirs("trusted_sources", exist_ok=True)
-        return os.path.join("trusted_sources", f"{workspace}.json")
-    return "trusted_sources.json"
+        ts_dir = os.path.join(_script_dir, "trusted_sources")
+        os.makedirs(ts_dir, exist_ok=True)
+        return os.path.join(ts_dir, f"{workspace}.json")
+    return os.path.join(_script_dir, "trusted_sources.json")
 
 
 KNOWLEDGE_BASE_DIR   = get_knowledge_base_dir()
@@ -257,474 +278,8 @@ def _friendly_model_error_message(error: Exception) -> str:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# CUSTOM CSS
+# DESIGN SYSTEM THEME
 # ─────────────────────────────────────────────────────────────────────────────
-CUSTOM_CSS = """
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
-
-:root {
-  --bg-base: #060913;
-  --bg-surface: rgba(12, 18, 36, 0.65);
-  --bg-sidebar: rgba(8, 12, 24, 0.88);
-  --bg-card: rgba(18, 26, 48, 0.5);
-  --bg-hover: rgba(0, 242, 254, 0.08);
-  --accent-cyan: #00F2FE;
-  --accent-violet: #8A4FFF;
-  --neon-pink: #FF2E93;
-  --accent-gradient: linear-gradient(135deg, #00F2FE 0%, #8A4FFF 100%);
-  --border-glass: rgba(255, 255, 255, 0.07);
-  --border-glow: rgba(0, 242, 254, 0.35);
-  --text-high: #F8FAFC;
-  --text-mid: #94A3B8;
-  --text-low: #64748B;
-  --green: #05F2C7;
-  --green-dim: rgba(5, 242, 199, 0.1);
-  --green-border: rgba(5, 242, 199, 0.3);
-  --amber: #fbbf24;
-  --amber-dim: rgba(251, 191, 36, 0.1);
-  --amber-border: rgba(251, 191, 36, 0.3);
-  --red: #FF2E93;
-  --red-dim: rgba(255, 46, 147, 0.1);
-  --red-border: rgba(255, 46, 147, 0.3);
-  --purple: #A78BFA;
-  --purple-dim: rgba(167, 139, 250, 0.1);
-  --purple-border: rgba(167, 139, 250, 0.3);
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 22px;
-}
-
-*, *::before, *::after { box-sizing: border-box; }
-
-html, body, .stApp {
-  background: var(--bg-base) !important;
-  color: var(--text-high) !important;
-  font-family: 'Outfit', sans-serif !important;
-  font-size: 15px;
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-}
-
-body::before {
-  content: '';
-  position: fixed; inset: 0;
-  background-image: 
-    radial-gradient(circle at 15% 10%, rgba(138, 79, 255, 0.07) 0%, transparent 40%),
-    radial-gradient(circle at 85% 90%, rgba(0, 242, 254, 0.07) 0%, transparent 40%),
-    linear-gradient(rgba(255,255,255,0.004) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.004) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* Streamlit Header & Navigation Overrides */
-[data-testid='stHeader'] { background: transparent !important; height: 0 !important; }
-[data-testid='stBottom'], [data-testid='stBottomContainer'], [data-testid='stBottomBlockContainer'], .stBottom { background: transparent !important; background-color: transparent !important; }
-#MainMenu, footer, [data-testid='stDecoration'] { display: none !important; }
-.block-container { padding: 2.5rem 2.5rem 6rem !important; max-width: 980px !important; margin: 0 auto !important; }
-
-/* Custom Scrollbar */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: var(--bg-base); }
-::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: var(--accent-cyan); box-shadow: 0 0 10px var(--accent-cyan); }
-
-/* Sidebar Layout */
-section[data-testid="stSidebar"] {
-  background: var(--bg-sidebar) !important;
-  backdrop-filter: blur(28px) !important;
-  border-right: 1px solid var(--border-glass) !important;
-}
-section[data-testid="stSidebar"] > div { padding: 0 !important; }
-
-.sb-brand {
-  display: flex; align-items: center; gap: 14px;
-  padding: 2rem 1.5rem 1.5rem;
-  border-bottom: 1px solid var(--border-glass);
-}
-.brand-logo-svg {
-  filter: drop-shadow(0 0 12px rgba(0, 242, 254, 0.4));
-}
-.sb-brand-name {
-  font-family: 'Outfit', sans-serif;
-  font-weight: 700;
-  font-size: 1.3rem;
-  letter-spacing: -0.02em;
-  background: linear-gradient(135deg, #00F2FE, #8A4FFF);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.sb-brand-sub {
-  font-size: 0.72rem;
-  color: var(--text-low);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.sb-section { padding: 1.5rem; border-bottom: 1px solid var(--border-glass); }
-.sb-section-last { border-bottom: none; }
-.sb-label {
-  display: flex; align-items: center; gap: 8px;
-  font-size: 0.72rem; font-weight: 600;
-  letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--text-low); margin-bottom: 1rem;
-}
-.sb-label-icon { font-size: 13px; color: var(--accent-cyan); }
-
-/* Radio Button Redesign */
-div[data-testid="stRadio"] > div { flex-direction: column; gap: 8px; }
-div[data-testid="stRadio"] label {
-  background: rgba(15, 22, 42, 0.4) !important;
-  border: 1px solid var(--border-glass) !important;
-  border-radius: var(--radius-sm) !important;
-  padding: 10px 14px !important;
-  color: var(--text-mid) !important;
-  font-family: 'Outfit', sans-serif !important;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
-  cursor: pointer !important;
-  display: flex !important;
-}
-div[data-testid="stRadio"] label:hover {
-  border-color: rgba(0, 242, 254, 0.3) !important;
-  background: rgba(0, 242, 254, 0.04) !important;
-  color: var(--text-high) !important;
-  transform: translateX(3px);
-}
-div[data-testid="stRadio"] label:has(input:checked) {
-  background: linear-gradient(135deg, rgba(0, 242, 254, 0.12), rgba(138, 79, 255, 0.08)) !important;
-  border-color: var(--accent-cyan) !important;
-  color: var(--text-high) !important;
-  box-shadow: 0 0 18px rgba(0, 242, 254, 0.18) !important;
-}
-div[data-testid="stRadio"] input[type="radio"] { display: none !important; }
-div[data-testid="stRadio"] div[data-testid="stMarkdownContainer"] { margin-left: 0 !important; }
-
-/* File Uploader styling */
-section[data-testid="stSidebar"] .stFileUploader section {
-  background: rgba(10, 15, 30, 0.45) !important;
-  border: 1px dashed rgba(0, 242, 254, 0.25) !important;
-  border-radius: var(--radius-md) !important;
-  padding: 0.9rem !important;
-  transition: all 0.3s ease !important;
-}
-section[data-testid="stSidebar"] .stFileUploader section:hover {
-  border-color: var(--accent-cyan) !important;
-  background: rgba(0, 242, 254, 0.04) !important;
-  box-shadow: 0 0 15px rgba(0, 242, 254, 0.15) !important;
-}
-
-/* File Row & Domain Card lists */
-.sb-file-row {
-  display: flex; align-items: center; gap: 10px;
-  padding: 8px 12px;
-  background: rgba(15, 22, 42, 0.35);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  margin-bottom: 6px;
-  transition: all 0.25s ease;
-}
-.sb-file-row:hover {
-  border-color: rgba(0, 242, 254, 0.3);
-  background: rgba(0, 242, 254, 0.04);
-  transform: translateX(3px);
-}
-.sb-file-icon { color: var(--accent-cyan); font-size: 12px; }
-.sb-file-name { font-size: 0.78rem; color: var(--text-mid); font-family: 'JetBrains Mono', monospace; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* Status pills */
-.sb-status {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 12px; border-radius: 100px;
-  font-size: 0.7rem; font-weight: 600;
-  font-family: 'JetBrains Mono', monospace;
-  letter-spacing: 0.03em; margin-bottom: 8px;
-}
-.sb-status.ok { background: var(--green-dim); color: var(--green); border: 1px solid var(--green-border); }
-.sb-status.warn { background: var(--amber-dim); color: var(--amber); border: 1px solid var(--amber-border); }
-.sb-status.err { background: var(--red-dim); color: var(--red); border: 1px solid var(--red-border); }
-.sb-status .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
-
-/* Input box & selectbox override */
-div[data-baseweb="select"] > div,
-input[data-testid="stTextInput"] {
-  background: rgba(15, 22, 42, 0.55) !important;
-  border: 1px solid rgba(255, 255, 255, 0.09) !important;
-  border-radius: var(--radius-sm) !important;
-  color: var(--text-high) !important;
-}
-div[data-baseweb="select"] > div:hover,
-input[data-testid="stTextInput"]:hover {
-  border-color: rgba(0, 242, 254, 0.3) !important;
-}
-
-/* Telemetry Header Bar */
-.telemetry-bar {
-  display: flex; align-items: center; gap: 12px;
-  flex-wrap: wrap; margin-top: 10px;
-}
-.telemetry-item {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 12px; background: rgba(18, 26, 48, 0.6);
-  border: 1px solid var(--border-glass); border-radius: 100px;
-  font-size: 0.72rem; font-family: 'JetBrains Mono', monospace;
-  color: var(--text-mid); backdrop-filter: blur(10px);
-}
-.telemetry-item .val { color: var(--accent-cyan); font-weight: 600; }
-.telemetry-item .val.green { color: var(--green); }
-
-/* Buttons styling */
-.stButton > button {
-  background: rgba(18, 26, 48, 0.65) !important;
-  color: var(--text-high) !important;
-  border: 1px solid rgba(255, 255, 255, 0.09) !important;
-  border-radius: var(--radius-sm) !important;
-  font-family: 'Outfit', sans-serif !important;
-  padding: 0.5rem 1.2rem !important;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-.stButton > button:hover {
-  background: linear-gradient(135deg, rgba(0, 242, 254, 0.15), rgba(138, 79, 255, 0.1)) !important;
-  border-color: var(--accent-cyan) !important;
-  box-shadow: 0 0 18px rgba(0, 242, 254, 0.22) !important;
-  transform: translateY(-2px) !important;
-}
-
-/* Header locks */
-.page-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 1.5rem 0; margin-bottom: 2rem;
-  border-bottom: 1px solid var(--border-glass);
-}
-.page-header-left { display: flex; align-items: center; gap: 14px; }
-.page-header-title {
-  font-size: 1.6rem; font-weight: 700;
-  letter-spacing: -0.03em;
-  background: linear-gradient(135deg, #00F2FE 0%, #8A4FFF 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.page-header-sub { font-size: 0.8rem; color: var(--text-low); margin-top: 2px; }
-.live-pill {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 14px; background: rgba(5, 242, 199, 0.08);
-  border: 1px solid rgba(5, 242, 199, 0.25); border-radius: 100px;
-  font-size: 0.68rem; font-weight: 600; color: var(--green);
-  font-family: 'JetBrains Mono', monospace; letter-spacing: 0.08em;
-  box-shadow: 0 0 12px rgba(5, 242, 199, 0.2);
-}
-.live-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
-
-/* Empty state / Welcome screen */
-.welcome-wrap { display: flex; flex-direction: column; align-items: center; padding: 2.5rem 0; text-align: center; }
-.welcome-logo-container { margin-bottom: 1.5rem; filter: drop-shadow(0 0 20px rgba(0, 242, 254, 0.45)); }
-.welcome-title { font-size: 2.35rem; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 0.75rem; }
-.welcome-title span { background: linear-gradient(135deg, #00F2FE, #8A4FFF); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-.welcome-sub { font-size: 0.95rem; color: var(--text-mid); max-width: 520px; margin-bottom: 2.5rem; line-height: 1.6; }
-
-/* Stepper Workflow Visualizer */
-.trace-wrap {
-  background: rgba(12, 18, 36, 0.7);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-md);
-  padding: 1.25rem 1.5rem; margin: 1rem 0 1.5rem;
-  backdrop-filter: blur(15px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
-}
-.trace-title {
-  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent-cyan); margin-bottom: 1rem; display: flex; align-items: center; gap: 6px;
-}
-.stepper { display: flex; flex-direction: column; gap: 12px; width: 100%; }
-.step { display: flex; align-items: center; gap: 16px; position: relative; padding: 4px 0; }
-.step::after {
-  content: ''; position: absolute; left: 16px; top: 34px; bottom: -20px;
-  width: 2px; background: rgba(255, 255, 255, 0.07); z-index: 1;
-}
-.step:last-child::after { display: none; }
-.step-icon-outer {
-  width: 34px; height: 34px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(15, 22, 42, 0.6);
-  border: 2px solid rgba(255, 255, 255, 0.07);
-  position: relative; z-index: 2;
-  transition: all 0.3s ease;
-}
-.step-icon-inner { width: 10px; height: 10px; border-radius: 50%; background: var(--text-low); }
-
-/* Stepper Status variations */
-.step.done .step-icon-outer { border-color: var(--green); background: var(--green-dim); box-shadow: 0 0 12px rgba(5, 242, 199, 0.2); }
-.step.done .step-icon-inner { background: var(--green); }
-.step.done::after { background: var(--green); opacity: 0.5; }
-
-.step.running .step-icon-outer {
-  border-color: var(--accent-cyan); background: rgba(0, 242, 254, 0.08);
-  box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
-  animation: pulse-border 1.5s infinite alternate;
-}
-.step.running .step-icon-inner { background: var(--accent-cyan); animation: pulse 1.5s infinite; }
-
-.step.blocked .step-icon-outer { border-color: var(--red); background: var(--red-dim); }
-.step.blocked .step-icon-inner { background: var(--red); }
-.step.skipped { opacity: 0.45; }
-
-.step-content { display: flex; flex-direction: column; }
-.step-name { font-size: 0.85rem; font-weight: 600; color: var(--text-high); }
-.step-desc { font-size: 0.75rem; color: var(--text-low); }
-
-/* Chat bubbles styling */
-.msg-wrap { display: flex; flex-direction: column; gap: 0; }
-.msg-user { display: flex; justify-content: flex-end; margin: 1rem 0; animation: msgIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) both; }
-.msg-user-bubble {
-  max-width: 78%;
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.18), rgba(79, 70, 229, 0.18));
-  border: 1px solid rgba(99, 102, 241, 0.35);
-  border-radius: 20px 20px 4px 20px; padding: 1rem 1.35rem;
-  font-size: 0.935rem; color: var(--text-high); line-height: 1.65;
-  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.08);
-}
-
-.msg-ai { display: flex; align-items: flex-start; gap: 16px; margin: 1.2rem 0; animation: msgIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) both; }
-.msg-ai-avatar {
-  width: 38px; height: 38px; border-radius: 50%;
-  background: linear-gradient(135deg, #00F2FE, #8A4FFF);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 16px; color: white; flex-shrink: 0;
-  box-shadow: 0 0 14px rgba(0, 242, 254, 0.3);
-}
-.msg-ai-body {
-  flex: 1; min-width: 0;
-  background: rgba(15, 22, 42, 0.45);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-md); padding: 1.35rem;
-  backdrop-filter: blur(15px);
-  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
-  transition: border-color 0.3s ease;
-}
-.msg-ai-body:hover { border-color: rgba(0, 242, 254, 0.2); }
-.msg-ai-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem; flex-wrap: wrap; gap: 8px; }
-.msg-ai-meta-left { display: flex; align-items: center; gap: 8px; }
-.msg-ai-name { font-size: 0.82rem; font-weight: 600; color: var(--text-high); }
-
-/* Interactive Action Toolbar */
-.msg-actions { display: flex; align-items: center; gap: 6px; margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border-glass); }
-.action-btn {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 5px 11px; background: rgba(18, 26, 48, 0.6);
-  border: 1px solid var(--border-glass); border-radius: var(--radius-sm);
-  color: var(--text-mid); font-size: 0.72rem; font-family: 'Outfit', sans-serif;
-  cursor: pointer; transition: all 0.2s ease; user-select: none;
-}
-.action-btn:hover {
-  background: rgba(0, 242, 254, 0.1); border-color: var(--accent-cyan);
-  color: var(--text-high); transform: translateY(-1px);
-}
-.action-btn.active {
-  background: rgba(5, 242, 199, 0.12); border-color: var(--green); color: var(--green);
-}
-.soundwave { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
-.soundwave span { width: 2px; height: 100%; background: var(--accent-cyan); border-radius: 1px; animation: wave 1s infinite ease-in-out; }
-.soundwave span:nth-child(1) { animation-delay: 0s; }
-.soundwave span:nth-child(2) { animation-delay: 0.2s; }
-.soundwave span:nth-child(3) { animation-delay: 0.4s; }
-
-/* Source footer & Score Gauges */
-.msg-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border-glass); }
-.msg-source-label { font-size: 0.7rem; color: var(--text-low); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; margin-right: 2px; }
-.src-pill {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 4px 11px; border-radius: 100px;
-  font-size: 0.72rem; font-weight: 500; font-family: 'JetBrains Mono', monospace;
-  border: 1px solid; transition: all 0.2s ease;
-}
-.src-pill.rag { background: rgba(0, 242, 254, 0.07); color: var(--accent-cyan); border-color: rgba(0, 242, 254, 0.2); }
-.src-pill.web { background: rgba(5, 242, 199, 0.07); color: var(--green); border-color: rgba(5, 242, 199, 0.2); }
-.src-pill:hover { transform: translateY(-1px); border-color: currentColor; box-shadow: 0 0 10px rgba(0, 242, 254, 0.15); }
-
-/* Chat inputs overrides */
-.stChatInput > div {
-  background: rgba(15, 22, 42, 0.8) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  border-radius: var(--radius-lg) !important;
-  backdrop-filter: blur(22px) !important;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45) !important;
-  transition: all 0.3s ease !important;
-}
-.stChatInput > div:focus-within {
-  border-color: var(--accent-cyan) !important;
-  box-shadow: 0 0 24px rgba(0, 242, 254, 0.3), 0 10px 40px rgba(0, 0, 0, 0.45) !important;
-}
-
-/* Summary Card styler */
-.summary-card { background: rgba(15, 22, 42, 0.45); border: 1px solid var(--border-glass); border-radius: var(--radius-md); overflow: hidden; }
-.summary-header {
-  background: linear-gradient(135deg, rgba(138, 79, 255, 0.15), rgba(0, 242, 254, 0.1));
-  border-bottom: 1px solid var(--border-glass); padding: 1.25rem;
-  display: flex; align-items: center; gap: 12px;
-}
-.summary-header-icon {
-  width: 34px; height: 34px; border-radius: 8px;
-  background: rgba(138, 79, 255, 0.12); border: 1px solid rgba(138, 79, 255, 0.25);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 16px; color: var(--purple); flex-shrink: 0;
-}
-.summary-header-title { font-size: 0.95rem; font-weight: 600; color: var(--text-high); }
-.summary-header-sub { font-size: 0.72rem; color: var(--text-low); font-family: 'JetBrains Mono', monospace; margin-top: 1px; }
-.summary-body { padding: 1.5rem; font-size: 0.935rem; line-height: 1.75; color: var(--text-mid); }
-
-/* Dynamic Animations */
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-@keyframes pulse-border { 0% { border-color: rgba(0, 242, 254, 0.15); } 100% { border-color: rgba(0, 242, 254, 0.7); } }
-@keyframes msgIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes wave { 0%, 100% { height: 3px; } 50% { height: 10px; } }
-</style>
-
-<script>
-window.speakText = function(btn, text) {
-  if ('speechSynthesis' in window) {
-    if (window.speechSynthesis.speaking) {
-      window.speechSynthesis.cancel();
-      btn.classList.remove('active');
-      btn.querySelector('.btn-label').innerText = '🔊 Listen';
-      return;
-    }
-    var cleanText = text.replace(/<[^>]*>?/gm, '').replace(/[*_#`~]/g, '');
-    var utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.rate = 1.0;
-    utterance.onend = function() {
-      btn.classList.remove('active');
-      btn.querySelector('.btn-label').innerText = '🔊 Listen';
-    };
-    window.speechSynthesis.speak(utterance);
-    btn.classList.add('active');
-    btn.querySelector('.btn-label').innerText = '⏸ Pause';
-  } else {
-    alert('Text-to-speech is not supported in this browser.');
-  }
-};
-
-window.copyToClipboard = function(btn, text) {
-  var cleanText = text.replace(/<[^>]*>?/gm, '');
-  navigator.clipboard.writeText(cleanText).then(function() {
-    var label = btn.querySelector('.btn-label');
-    var oldText = label.innerText;
-    label.innerText = '✓ Copied!';
-    btn.style.color = '#05F2C7';
-    setTimeout(function() {
-      label.innerText = oldText;
-      btn.style.color = '';
-    }, 2000);
-  });
-};
-
-window.toggleReaction = function(btn) {
-  btn.classList.toggle('active');
-};
-</script>
-"""
-
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
 
@@ -732,6 +287,21 @@ st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 # ─────────────────────────────────────────────────────────────────────────────
 # BACKEND FUNCTIONS
 # ─────────────────────────────────────────────────────────────────────────────
+
+def _release_chroma_handles():
+    """Clear Streamlit resource caches and ChromaDB's internal system cache."""
+    import gc
+    try:
+        st.cache_resource.clear()
+    except Exception:
+        pass
+    try:
+        from chromadb.api.shared_system_client import SharedSystemClient
+        SharedSystemClient.clear_system_cache()
+    except Exception:
+        pass
+    gc.collect()
+
 
 def ingest_pdfs_into_vectordb(workspace: Optional[str] = None):
     """(Re-)build ChromaDB from scratch using every PDF in the knowledge-base dir."""
@@ -758,12 +328,15 @@ def ingest_pdfs_into_vectordb(workspace: Optional[str] = None):
     if not documents:
         return 0
 
+    _release_chroma_handles()
+
     if os.path.exists(persist):
         try:
             shutil.rmtree(persist)
         except Exception as e:
             print(f"[ingest_pdfs_into_vectordb] Could not remove directory {persist}: {e}. Will clear collection instead.")
 
+    os.makedirs(persist, exist_ok=True)
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
     texts         = text_splitter.split_documents(documents)
     embeddings    = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
@@ -778,12 +351,16 @@ def ingest_pdfs_into_vectordb(workspace: Optional[str] = None):
 
 @st.cache_resource
 def get_vectorstore():
-    if not os.path.exists(PERSIST_DIRECTORY):
+    sqlite_path = os.path.join(PERSIST_DIRECTORY, "chroma.sqlite3")
+    if not os.path.exists(PERSIST_DIRECTORY) or not os.path.exists(sqlite_path):
         return None
     try:
-        embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
-        client     = chromadb.PersistentClient(path=PERSIST_DIRECTORY)
-        return Chroma(client=client, embedding_function=embeddings)
+        embeddings  = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+        client      = chromadb.PersistentClient(path=PERSIST_DIRECTORY)
+        vectorstore = Chroma(client=client, embedding_function=embeddings)
+        # Verify the underlying SQLite collection is actually readable.
+        _ = vectorstore._collection.count()
+        return vectorstore
     except Exception as e:
         print(f"[get_vectorstore] Error loading vector store: {e}")
         return None
@@ -894,6 +471,7 @@ class GraphState(TypedDict, total=False):
     history:          List[dict]
     documents:        List[Document]
     sources:          List[str]
+    source_details:   List[dict]
     needs_web_search: bool
     source_type:      str
     answer:           str
@@ -1130,6 +708,7 @@ def retrieve_node(state: GraphState) -> GraphState:
         return {"documents": [], "sources": [], "needs_web_search": True}
 
     relevant_docs: List[Document] = []
+    source_details: List[dict] = []
 
     try:
         docs_and_scores = vectorstore.similarity_search_with_relevance_scores(
@@ -1143,41 +722,63 @@ def retrieve_node(state: GraphState) -> GraphState:
 
         if not docs_and_scores:
             print("[retrieve_node] similarity_search returned 0 results -> web fallback")
-            return {"documents": [], "sources": [], "needs_web_search": True}
+            return {"documents": [], "sources": [], "source_details": [], "needs_web_search": True}
 
         all_scores = [score for _, score in docs_and_scores]
         max_score  = max(all_scores)
 
         if max_score > 1.0:
             DISTANCE_CEILING = 1.5
-            relevant_docs = [doc for doc, score in docs_and_scores if score <= DISTANCE_CEILING]
+            matched = [(doc, score) for doc, score in docs_and_scores if score <= DISTANCE_CEILING]
+            relevant_docs = [doc for doc, _ in matched]
             print(
                 f"[retrieve_node] Scores appear to be raw distances (max={max_score:.4f}). "
                 f"Keeping docs with distance <= {DISTANCE_CEILING}. "
                 f"Surviving: {len(relevant_docs)}/{len(docs_and_scores)}"
             )
         else:
-            relevant_docs = [doc for doc, score in docs_and_scores if score >= RETRIEVAL_THRESHOLD]
+            matched = [(doc, score) for doc, score in docs_and_scores if score >= RETRIEVAL_THRESHOLD]
+            relevant_docs = [doc for doc, _ in matched]
             print(
                 f"[retrieve_node] Scores are similarities (max={max_score:.4f}). "
                 f"Keeping docs with score >= {RETRIEVAL_THRESHOLD}. "
                 f"Surviving: {len(relevant_docs)}/{len(docs_and_scores)}"
             )
 
+        for doc, score in matched:
+            source_details.append({
+                "label": _normalize_source_label(doc),
+                "snippet": doc.page_content.strip()[:450],
+                "kind": "rag",
+                "score": float(score),
+            })
+
     except Exception as exc:
         print(f"[retrieve_node] similarity_search_with_relevance_scores raised: {exc}")
         print("[retrieve_node] Falling back to retriever.invoke() (no score filter)")
-        relevant_docs = retriever.invoke(question) if retriever is not None else []
-        print(f"[retrieve_node] retriever.invoke() returned {len(relevant_docs)} docs")
+        try:
+            relevant_docs = retriever.invoke(question) if retriever is not None else []
+            for doc in relevant_docs:
+                source_details.append({
+                    "label": _normalize_source_label(doc),
+                    "snippet": doc.page_content.strip()[:450],
+                    "kind": "rag",
+                    "score": None,
+                })
+            print(f"[retrieve_node] retriever.invoke() returned {len(relevant_docs)} docs")
+        except Exception as fallback_exc:
+            print(f"[retrieve_node] retriever.invoke() also raised: {fallback_exc}")
+            relevant_docs = []
 
     if not relevant_docs:
         print("[retrieve_node] No relevant docs after filtering -> web fallback triggered")
-        return {"documents": [], "sources": [], "needs_web_search": True}
+        return {"documents": [], "sources": [], "source_details": [], "needs_web_search": True}
 
     print(f"[retrieve_node] {len(relevant_docs)} relevant docs found -> using RAG, no web fallback")
     return {
         "documents":        relevant_docs,
         "sources":          _build_source_summary(relevant_docs),
+        "source_details":   source_details,
         "needs_web_search": False,
         "source_type":      "rag",
     }
@@ -1250,7 +851,16 @@ def web_search_node(state: GraphState) -> GraphState:
             ))
 
     sources = source_labels if source_labels else _build_source_summary(scraped_docs)
-    return {"documents": scraped_docs, "sources": sources, "source_type": "web"}
+    source_details = [
+        {
+            "label": _normalize_source_label(doc),
+            "snippet": doc.page_content.strip()[:450],
+            "kind": "web",
+            "score": None,
+        }
+        for doc in scraped_docs
+    ]
+    return {"documents": scraped_docs, "sources": sources, "source_details": source_details, "source_type": "web"}
 
 
 def generate_node(state: GraphState) -> GraphState:
@@ -1306,15 +916,17 @@ Answer:"""
     try:
         response = invoke_with_fallback(prompt, preferred_model=preferred_model)
         return {
-            "answer":      response.content,
-            "sources":     state.get("sources", _build_source_summary(documents)),
-            "source_type": source_type,
+            "answer":         response.content,
+            "sources":        state.get("sources", _build_source_summary(documents)),
+            "source_details": state.get("source_details", []),
+            "source_type":    source_type,
         }
     except Exception as exc:
         return {
-            "answer": _friendly_model_error_message(exc),
-            "sources":     state.get("sources", _build_source_summary(documents)),
-            "source_type": source_type,
+            "answer":         _friendly_model_error_message(exc),
+            "sources":        state.get("sources", _build_source_summary(documents)),
+            "source_details": state.get("source_details", []),
+            "source_type":    source_type,
         }
 
 
@@ -1369,332 +981,422 @@ def build_graph():
 # UI HELPERS
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _format_bytes(size: int) -> str:
+    if size < 1024:
+        return f"{size} B"
+    if size < 1024 * 1024:
+        return f"{size / 1024:.1f} KB"
+    return f"{size / (1024 * 1024):.2f} MB"
+
+
+def _get_kb_pdfs() -> List[str]:
+    os.makedirs(KNOWLEDGE_BASE_DIR, exist_ok=True)
+    return sorted(f for f in os.listdir(KNOWLEDGE_BASE_DIR) if f.lower().endswith(".pdf"))
+
+
+def _get_chroma_chunk_count() -> int:
+    vs = get_vectorstore()
+    if vs is None:
+        return 0
+    try:
+        return int(vs._collection.count())
+    except Exception:
+        return 0
+
+
+def _build_chat_export_markdown(messages: List[dict]) -> str:
+    lines = ["# NeuralRAG Research Session\n"]
+    for msg in messages:
+        role = msg.get("role", "user")
+        content = msg.get("content", "")
+        if role == "user":
+            lines.append(f"## Query\n\n{content}\n")
+        else:
+            src_type = msg.get("source_type", "rag")
+            lines.append(f"### Response (`{src_type}`)\n\n{content}\n")
+            if msg.get("domain_list"):
+                lines.append("**Sources:** " + ", ".join(msg["domain_list"]) + "\n")
+        lines.append("---\n")
+    return "\n".join(lines)
+
+
+def _trigger_index_pdfs():
+    with st.spinner("Embedding knowledge base into ChromaDB…"):
+        doc_count = ingest_pdfs_into_vectordb()
+        st.cache_resource.clear()
+        if doc_count > 0:
+            st.toast(f"Indexed {doc_count} pages into vector store")
+            st.success(f"Indexed {doc_count} pages successfully.")
+        else:
+            st.warning("No PDF pages found to index.")
+
+
 def render_sidebar():
     with st.sidebar:
         # ── Brand ─────────────────────────────────────────────────────────────
-        st.markdown("""
-        <div class="sb-brand">
-          <svg class="brand-logo-svg" viewBox="0 0 100 100" width="36" height="36" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#00F2FE" />
-                <stop offset="100%" stop-color="#8A4FFF" />
-              </linearGradient>
-              <filter id="glow">
-                <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="coloredBlur"/>
-                <feMerge>
-                  <feMergeNode in="coloredBlur"/>
-                  <feMergeNode in="SourceGraphic"/>
-                </feMerge>
-              </filter>
-            </defs>
-            <polygon points="50,5 90,28 90,72 50,95 10,72 10,28" fill="none" stroke="url(#logoGrad)" stroke-width="6" filter="url(#glow)">
-              <animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="12s" repeatCount="indefinite"/>
-            </polygon>
-            <polygon points="50,20 76,35 76,65 50,80 24,65 24,35" fill="none" stroke="url(#logoGrad)" stroke-width="3" opacity="0.7">
-              <animateTransform attributeName="transform" type="rotate" from="360 50 50" to="0 50 50" dur="8s" repeatCount="indefinite"/>
-            </polygon>
-            <circle cx="50" cy="50" r="10" fill="url(#logoGrad)"/>
-          </svg>
-          <div class="sb-brand-text">
-            <div class="sb-brand-name">NeuralRAG</div>
-            <div class="sb-brand-sub">Knowledge Intelligence</div>
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        # ── Model Selection ───────────────────────────────────────────────────
-        st.markdown('<div class="sb-section"><div class="sb-label"><span class="sb-label-icon">⚙️</span>Active Model</div>', unsafe_allow_html=True)
-        if "selected_model" not in st.session_state:
-            st.session_state.selected_model = DEFAULT_MODEL
-        
-        selected_model = st.selectbox(
-            "model_selector",
-            options=SUPPORTED_MODELS,
-            index=SUPPORTED_MODELS.index(st.session_state.selected_model) if st.session_state.selected_model in SUPPORTED_MODELS else 0,
-            label_visibility="collapsed",
-            key="selected_model_dropdown"
-        )
-        st.session_state.selected_model = selected_model
-        st.markdown('</div>', unsafe_allow_html=True)
-
-        # ── Knowledge Mode ─────────────────────────────────────────────────────
-        st.markdown('<div class="sb-section"><div class="sb-label"><span class="sb-label-icon">⚡</span>Query Mode</div>', unsafe_allow_html=True)
-
-        mode_labels = {
-            "hybrid":    "Hybrid — RAG + Web",
-            "docs_only": "Documents Only",
-            "web_only":  "Trusted Web Only",
-        }
-        mode_keys   = list(mode_labels.keys())
-        mode_values = list(mode_labels.values())
-
-        if "source_mode" not in st.session_state:
-            st.session_state.source_mode = "hybrid"
-
-        current_idx = mode_keys.index(st.session_state.source_mode)
-        selected = st.radio(
-            "source_mode_radio",
-            options=mode_values,
-            index=current_idx,
-            label_visibility="collapsed",
-        )
-        st.session_state.source_mode = mode_keys[mode_values.index(selected)]
-
-        mode_desc = {
-            "hybrid":    "Search documents first, fall back to web if no match.",
-            "docs_only": "Answer only from uploaded PDFs. No web search.",
-            "web_only":  "Skip documents. Query trusted domains only.",
-        }
         st.markdown(
-            f'<div style="font-size:0.75rem; color:var(--text-low); margin-top:8px; line-height:1.4;">'
-            f'<span>{mode_desc[st.session_state.source_mode]}</span></div></div>',
+            f"""
+            <div class="nr-sb-brand">
+              {brand_mark_svg(36, uid="sbBrand")}
+              <div>
+                <div class="nr-sb-title">NeuralRAG</div>
+                <div class="nr-sb-sub">Intelligence Studio</div>
+              </div>
+            </div>
+            """,
             unsafe_allow_html=True,
         )
 
-        # ── Documents ─────────────────────────────────────────────────────────
-        st.markdown('<div class="sb-section"><div class="sb-label"><span class="sb-label-icon">📄</span>Documents</div>', unsafe_allow_html=True)
-
-        if "saved_pdf_names" not in st.session_state:
-            st.session_state.saved_pdf_names = set()
-
-        uploaded_files = st.file_uploader(
-            "Upload PDFs",
-            type=["pdf"],
-            accept_multiple_files=True,
-            key="pdf_uploader",
-            label_visibility="collapsed",
-        )
-        if uploaded_files:
-            new_files = [uf for uf in uploaded_files if uf.name not in st.session_state.saved_pdf_names]
-            if new_files:
-                saved = save_uploaded_pdfs(new_files)
-                if saved:
-                    st.session_state.saved_pdf_names.update(saved)
-                    st.success(f"✓ {len(saved)} file(s) saved — click Index to embed")
-
-        os.makedirs(KNOWLEDGE_BASE_DIR, exist_ok=True)
-        pdf_files = sorted(f for f in os.listdir(KNOWLEDGE_BASE_DIR) if f.lower().endswith(".pdf"))
-        pdf_count = len(pdf_files)
-
-        if pdf_count:
+        # ── Model Selection ───────────────────────────────────────────────────
+        with st.container(border=True, key="sb_card_model"):
             st.markdown(
-                f'<div class="sb-status ok" style="margin:8px 0 6px">'
-                f'<span class="dot"></span>{pdf_count} PDF{"s" if pdf_count > 1 else ""} ready</div>',
+                f'<div class="nr-card-head"><span class="nr-card-label">{svg_icon("cpu", 14)} Active Model</span></div>',
                 unsafe_allow_html=True,
             )
-            for pdf in pdf_files:
-                col_pdf, col_del = st.columns([5, 1])
+            if "selected_model" not in st.session_state:
+                st.session_state.selected_model = DEFAULT_MODEL
+
+            selected_model = st.selectbox(
+                "model_selector",
+                options=SUPPORTED_MODELS,
+                index=SUPPORTED_MODELS.index(st.session_state.selected_model) if st.session_state.selected_model in SUPPORTED_MODELS else 0,
+                label_visibility="collapsed",
+                key="selected_model_dropdown",
+            )
+            st.session_state.selected_model = selected_model
+            st.markdown(
+                '<div style="font-size:0.71rem; color:var(--text-muted); margin-top:4px;">'
+                'Automatic fallback enabled on rate limits</div>',
+                unsafe_allow_html=True,
+            )
+
+        # ── Knowledge Mode ────────────────────────────────────────────────────
+        with st.container(border=True, key="sb_card_mode"):
+            st.markdown(
+                f'<div class="nr-card-head"><span class="nr-card-label">{svg_icon("zap", 14)} Routing Mode</span></div>',
+                unsafe_allow_html=True,
+            )
+            mode_labels = {
+                "hybrid":    "Hybrid · RAG + Web",
+                "docs_only": "Documents Only",
+                "web_only":  "Trusted Web Only",
+            }
+            mode_keys   = list(mode_labels.keys())
+            mode_values = list(mode_labels.values())
+
+            if "source_mode" not in st.session_state:
+                st.session_state.source_mode = "hybrid"
+
+            current_idx = mode_keys.index(st.session_state.source_mode)
+            selected = st.radio(
+                "source_mode_radio",
+                options=mode_values,
+                index=current_idx,
+                label_visibility="collapsed",
+            )
+            st.session_state.source_mode = mode_keys[mode_values.index(selected)]
+
+            mode_desc = {
+                "hybrid":    "Queries ChromaDB first; escalates to trusted web if confidence is low.",
+                "docs_only": "Strictly grounded in uploaded PDFs. Zero external network calls.",
+                "web_only":  "Bypasses local vectors and queries whitelisted web domains only.",
+            }
+            st.markdown(
+                f'<div style="font-size:0.72rem; color:var(--text-muted); margin-top:6px; line-height:1.45;">'
+                f'{mode_desc[st.session_state.source_mode]}</div>',
+                unsafe_allow_html=True,
+            )
+
+        # ── Documents ─────────────────────────────────────────────────────────
+        with st.container(border=True, key="sb_card_docs"):
+            pdf_files = _get_kb_pdfs()
+            pdf_count = len(pdf_files)
+            pill_cls = "ok" if pdf_count else "warn"
+            pill_lbl = f"{pdf_count} PDF{'s' if pdf_count != 1 else ''}" if pdf_count else "Empty"
+            st.markdown(
+                f'<div class="nr-card-head">'
+                f'<span class="nr-card-label">{svg_icon("file", 14)} Knowledge Base</span>'
+                f'<span class="nr-pill {pill_cls}"><span class="nr-dot"></span>{pill_lbl}</span>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+            if "saved_pdf_names" not in st.session_state:
+                st.session_state.saved_pdf_names = set()
+
+            uploaded_files = st.file_uploader(
+                "Upload PDFs",
+                type=["pdf"],
+                accept_multiple_files=True,
+                key="pdf_uploader",
+                label_visibility="collapsed",
+            )
+            if uploaded_files:
+                new_files = [uf for uf in uploaded_files if uf.name not in st.session_state.saved_pdf_names]
+                if new_files:
+                    saved = save_uploaded_pdfs(new_files)
+                    if saved:
+                        st.session_state.saved_pdf_names.update(saved)
+                        st.success(f"Saved {len(saved)} file(s) — click Index below.")
+
+            for idx, pdf in enumerate(pdf_files):
+                col_pdf, col_del = st.columns([5, 1], vertical_alignment="center")
+                safe_pdf = html.escape(pdf)
                 col_pdf.markdown(
-                    f'<div class="sb-file-row"><span class="sb-file-icon">◈</span>'
-                    f'<span class="sb-file-name">{pdf}</span></div>',
+                    f'<div class="nr-list-item">'
+                    f'<span class="nr-list-icon">{svg_icon("file", 13)}</span>'
+                    f'<span class="nr-list-name" title="{safe_pdf}">{safe_pdf}</span>'
+                    f'</div>',
                     unsafe_allow_html=True,
                 )
-                if col_del.button("✕", key=f"del_pdf_{pdf}", help=f"Remove {pdf}"):
+                if col_del.button("✕", key=f"del_pdf_{idx}_{pdf}", help=f"Remove {pdf}"):
                     try:
                         os.remove(os.path.join(KNOWLEDGE_BASE_DIR, pdf))
                         st.session_state.saved_pdf_names.discard(pdf)
                         st.rerun()
                     except OSError as e:
                         st.error(f"Could not remove {pdf}: {e}")
-        else:
+
+            if st.button("Index / Re-index Vectors", key="sb_index_btn", use_container_width=True, type="primary" if pdf_count and _get_chroma_chunk_count() == 0 else "secondary"):
+                _trigger_index_pdfs()
+
+        # ── Trusted Sources ───────────────────────────────────────────────────
+        with st.container(border=True, key="sb_card_trust"):
+            trusted_domains = load_trusted_sources()
+            t_cls = "ok" if trusted_domains else "err"
+            t_lbl = f"{len(trusted_domains)} active" if trusted_domains else "Blocked"
             st.markdown(
-                '<div class="sb-status warn" style="margin:8px 0 6px">'
-                '<span class="dot"></span>No documents uploaded</div>',
+                f'<div class="nr-card-head">'
+                f'<span class="nr-card-label">{svg_icon("shield_check", 14)} Trusted Domains</span>'
+                f'<span class="nr-pill {t_cls}"><span class="nr-dot"></span>{t_lbl}</span>'
+                f'</div>',
                 unsafe_allow_html=True,
             )
 
-        if st.button("⟳  Index Documents", use_container_width=True):
-            with st.spinner("Embedding documents…"):
-                doc_count = ingest_pdfs_into_vectordb()
-                st.cache_resource.clear()
-                if doc_count > 0:
-                    st.success(f"✓ {doc_count} pages indexed")
-                else:
-                    st.warning("No documents to index")
-
-        st.markdown('</div>', unsafe_allow_html=True)
-
-        # ── Trusted Sources ────────────────────────────────────────────────────
-        st.markdown('<div class="sb-section"><div class="sb-label"><span class="sb-label-icon">🌐</span>Trusted Sources</div>', unsafe_allow_html=True)
-
-        trusted_domains = load_trusted_sources()
-
-        if trusted_domains:
-            st.markdown(
-                f'<div class="sb-status ok" style="margin-bottom:6px">'
-                f'<span class="dot"></span>{len(trusted_domains)} domain(s) trusted</div>',
-                unsafe_allow_html=True,
-            )
             for i, domain in enumerate(trusted_domains):
-                col_d, col_r = st.columns([5, 1])
+                col_d, col_r = st.columns([5, 1], vertical_alignment="center")
+                safe_dom = html.escape(domain)
                 col_d.markdown(
-                    f'<div class="sb-file-row" style="margin:2px 0">'
-                    f'<span class="sb-file-icon" style="color:var(--green)">✓</span>'
-                    f'<span class="sb-file-name">{domain}</span></div>',
+                    f'<div class="nr-list-item">'
+                    f'<span class="nr-list-icon ok">{svg_icon("check", 13)}</span>'
+                    f'<span class="nr-list-name">{safe_dom}</span>'
+                    f'</div>',
                     unsafe_allow_html=True,
                 )
                 if col_r.button("✕", key=f"rm_domain_{i}", help=f"Remove {domain}"):
                     new_list = [d for j, d in enumerate(trusted_domains) if j != i]
                     save_trusted_sources(new_list)
                     st.rerun()
-        else:
+
+            with st.form(key="add_domain_form", clear_on_submit=True):
+                new_domain = st.text_input("Add domain", placeholder="arxiv.org", label_visibility="collapsed")
+                submitted = st.form_submit_button("Add Trusted Domain", use_container_width=True)
+                if submitted and new_domain.strip():
+                    valid, result = validate_domain(new_domain)
+                    if not valid:
+                        st.error(result)
+                    elif result in trusted_domains:
+                        st.info(f"{result} is already trusted")
+                    else:
+                        trusted_domains.append(result)
+                        save_trusted_sources(trusted_domains)
+                        st.toast(f"Added trusted domain: {result}")
+                        st.rerun()
+
+        # ── System Diagnostics ────────────────────────────────────────────────
+        with st.container(border=True, key="sb_card_sys"):
+            chunk_count = _get_chroma_chunk_count()
+            chroma_ok = chunk_count > 0
             st.markdown(
-                '<div class="sb-status err" style="margin-bottom:6px">'
-                '<span class="dot"></span>Web search blocked</div>',
+                f"""
+                <div class="nr-card-head">
+                  <span class="nr-card-label">{svg_icon("activity", 14)} System Telemetry</span>
+                </div>
+                <div class="nr-stat-grid">
+                  <div class="nr-stat-row">
+                    <span class="nr-stat-label">Vector Store</span>
+                    <span class="nr-stat-value {'ok' if chroma_ok else 'err'}">{'Online · ' + str(chunk_count) + ' chunks' if chroma_ok else 'Offline / Empty'}</span>
+                  </div>
+                  <div class="nr-stat-row">
+                    <span class="nr-stat-label">LLM</span>
+                    <span class="nr-stat-value" title="{html.escape(st.session_state.selected_model)}">{html.escape(st.session_state.selected_model)}</span>
+                  </div>
+                  <div class="nr-stat-row">
+                    <span class="nr-stat-label">Embeddings</span>
+                    <span class="nr-stat-value">MiniLM-L6-v2</span>
+                  </div>
+                  <div class="nr-stat-row">
+                    <span class="nr-stat-label">Web Search</span>
+                    <span class="nr-stat-value">Tavily Policy</span>
+                  </div>
+                </div>
+                """,
                 unsafe_allow_html=True,
             )
 
-        with st.form(key="add_domain_form", clear_on_submit=True):
-            new_domain = st.text_input("Add domain", placeholder="e.g. arxiv.org", label_visibility="collapsed")
-            submitted = st.form_submit_button("＋  Add domain", use_container_width=True)
-            if submitted and new_domain.strip():
-                valid, result = validate_domain(new_domain)
-                if not valid:
-                    st.error(result)
-                elif result in trusted_domains:
-                    st.info(f"{result} is already trusted")
-                else:
-                    trusted_domains.append(result)
-                    save_trusted_sources(trusted_domains)
-                    st.success(f"Trusted: {result}")
-                    st.rerun()
-
-        st.markdown('</div>', unsafe_allow_html=True)
-
-        # ── System Status ──────────────────────────────────────────────────────
-        chroma_ok = os.path.exists(PERSIST_DIRECTORY) and (get_vectorstore() is not None)
-        st.markdown(f"""
-        <div class="sb-section sb-section-last">
-          <div class="sb-label"><span class="sb-label-icon">⬡</span>System</div>
-          <div class="sb-stat-row">
-            <span class="sb-stat-label">Vector store</span>
-            <span class="sb-stat-value {'ok' if chroma_ok else 'err'}">{'● Online' if chroma_ok else '● Offline'}</span>
-          </div>
-          <div class="sb-stat-row">
-            <span class="sb-stat-label">Active LLM</span>
-            <span class="sb-stat-value">{st.session_state.selected_model}</span>
-          </div>
-          <div class="sb-stat-row">
-            <span class="sb-stat-label">Embeddings</span>
-            <span class="sb-stat-value">MiniLM-L6-v2</span>
-          </div>
-          <div class="sb-stat-row">
-            <span class="sb-stat-label">Web search</span>
-            <span class="sb-stat-value">Tavily</span>
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
-
         if st.session_state.get("messages"):
-            st.write("")
-            if st.button("✕  Clear conversation", use_container_width=True):
-                st.session_state.messages = []
-                st.rerun()
+            col_exp, col_clr = st.columns(2)
+            with col_exp:
+                st.download_button(
+                    "Export .md",
+                    data=_build_chat_export_markdown(st.session_state.messages),
+                    file_name="neuralrag_session.md",
+                    mime="text/markdown",
+                    use_container_width=True,
+                )
+            with col_clr:
+                if st.button("Clear Chat", use_container_width=True):
+                    st.session_state.messages = []
+                    st.rerun()
 
 
 def render_header():
     active_model = st.session_state.get("selected_model", DEFAULT_MODEL)
     source_mode  = st.session_state.get("source_mode", "hybrid").upper()
-    chroma_ok    = os.path.exists(PERSIST_DIRECTORY) and (get_vectorstore() is not None)
+    chunk_count  = _get_chroma_chunk_count()
+    pdf_count    = len(_get_kb_pdfs())
+    trust_count  = len(load_trusted_sources())
 
-    st.markdown(f"""
-    <div class="page-header">
-      <div class="page-header-left">
-        <svg viewBox="0 0 100 100" width="34" height="34" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.45));">
-          <defs>
-            <linearGradient id="headerLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#00F2FE" />
-              <stop offset="100%" stop-color="#8A4FFF" />
-            </linearGradient>
-          </defs>
-          <polygon points="50,5 90,28 90,72 50,95 10,72 10,28" fill="none" stroke="url(#headerLogoGrad)" stroke-width="8"/>
-          <circle cx="50" cy="50" r="14" fill="url(#headerLogoGrad)"/>
-        </svg>
-        <div>
-          <div class="page-header-title">NeuralRAG</div>
-          <div class="page-header-sub">Intelligent document research &amp; retrieval platform</div>
-          <div class="telemetry-bar">
-            <span class="telemetry-item">Model: <span class="val">{active_model}</span></span>
-            <span class="telemetry-item">Mode: <span class="val">{source_mode}</span></span>
-            <span class="telemetry-item">VectorStore: <span class="val {'green' if chroma_ok else ''}">{'● Ready' if chroma_ok else '○ Empty'}</span></span>
+    st.markdown(
+        f"""
+        <div class="nr-header">
+          <div class="nr-header-left">
+            {brand_mark_svg(38, uid="hdrBrand")}
+            <div>
+              <div class="nr-header-title">
+                NeuralRAG
+                <span class="nr-header-ver">LANGGRAPH STUDIO</span>
+              </div>
+              <div class="nr-header-sub">Grounded PDF retrieval, adaptive summarization &amp; trust-gated web intelligence</div>
+            </div>
+          </div>
+          <div class="nr-telemetry-strip">
+            <span class="nr-chip">{svg_icon("cpu", 13)} <strong>{html.escape(active_model)}</strong></span>
+            <span class="nr-chip">{svg_icon("layers", 13)} Mode: <strong>{html.escape(source_mode)}</strong></span>
+            <span class="nr-chip">{svg_icon("database", 13)} <strong>{chunk_count}</strong> chunks · <strong>{pdf_count}</strong> PDF{'s' if pdf_count != 1 else ''}</span>
+            <span class="nr-chip live"><span class="nr-dot"></span>{trust_count} TRUSTED</span>
           </div>
         </div>
-      </div>
-      <div class="page-header-right">
-        <div class="live-pill"><span class="dot"></span>LIVE SYSTEM</div>
-      </div>
-    </div>
-    """, unsafe_allow_html=True)
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def render_empty_state():
-    """Welcome screen shown before the first message with interactive quick prompt cards."""
-    st.markdown("""
-    <div class="welcome-wrap">
-      <div class="welcome-logo-container">
-        <svg viewBox="0 0 100 100" width="84" height="84" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="welcomeLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#00F2FE" />
-              <stop offset="100%" stop-color="#8A4FFF" />
-            </linearGradient>
-            <filter id="welcomeGlow">
-              <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur"/>
-              <feMerge>
-                <feMergeNode in="blur"/>
-                <feMergeNode in="SourceGraphic"/>
-              </feMerge>
-            </filter>
-          </defs>
-          <polygon points="50,5 90,28 90,72 50,95 10,72 10,28" fill="none" stroke="url(#welcomeLogoGrad)" stroke-width="6" filter="url(#welcomeGlow)">
-            <animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="15s" repeatCount="indefinite"/>
-          </polygon>
-          <polygon points="50,20 76,35 76,65 50,80 24,65 24,35" fill="none" stroke="url(#welcomeLogoGrad)" stroke-width="3" opacity="0.6">
-            <animateTransform attributeName="transform" type="rotate" from="360 50 50" to="0 50 50" dur="10s" repeatCount="indefinite"/>
-          </polygon>
-          <circle cx="50" cy="50" r="12" fill="url(#welcomeLogoGrad)"/>
-        </svg>
-      </div>
-      <div class="welcome-title">Your <span>Knowledge</span> Intelligence</div>
-      <div class="welcome-sub">
-        Upload documents, define trusted web domains, or launch an instant preset query below to experience grounded AI retrieval.
-      </div>
-    </div>
-    """, unsafe_allow_html=True)
+    """Architectural hero & interactive quick-start cards."""
+    pdf_files = _get_kb_pdfs()
+    chunk_count = _get_chroma_chunk_count()
+    trust_count = len(load_trusted_sources())
 
-    col1, col2 = st.columns(2)
+    st.markdown(
+        f"""
+        <div class="nr-hero">
+          <div class="nr-hero-eyebrow">{svg_icon("sparkles", 13)} Grounded Multi-Source Research Engine</div>
+          <h1 class="nr-hero-title">Interrogate documents with <em>verifiable</em> precision.</h1>
+          <p class="nr-hero-sub">
+            Ask complex questions across your local PDF corpus, generate adaptive section-by-section summaries, or escalate seamlessly to policy-whitelisted web domains.
+          </p>
+          <div class="nr-hero-stats">
+            <span>Documents: <b>{len(pdf_files)} PDF{'s' if len(pdf_files) != 1 else ''}</b></span>
+            <span>·</span>
+            <span>Vector Index: <b>{chunk_count} chunks</b></span>
+            <span>·</span>
+            <span>Whitelisted Domains: <b>{trust_count}</b></span>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    with col1:
-        if st.button("📋  Summarize Document\n\nGenerate a comprehensive summary of uploaded PDFs", use_container_width=True):
-            st.session_state.pending_prompt = "Summarize the document"
-            st.rerun()
+    if pdf_files and chunk_count == 0:
+        with st.container(border=True, key="prompt_card_index_banner"):
+            c1, c2 = st.columns([4, 1], vertical_alignment="center")
+            c1.markdown(
+                f'<div style="display:flex; align-items:center; gap:10px;">'
+                f'<span style="color:var(--amber);">{svg_icon("database", 18)}</span>'
+                f'<div><strong style="color:var(--text-primary);">PDFs detected on disk ({len(pdf_files)})</strong>'
+                f'<div style="font-size:0.8rem; color:var(--text-secondary);">Index your documents into ChromaDB to unlock semantic chunk retrieval.</div></div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+            if c2.button("Index Now", key="hero_index_now", type="primary", use_container_width=True):
+                _trigger_index_pdfs()
+                st.rerun()
 
-        if st.button("🛠️  Extract Tech Stack\n\nIdentify frameworks, tools, and technical specifications", use_container_width=True):
-            st.session_state.pending_prompt = "What technologies or tools are used in this project?"
-            st.rerun()
+    cards = [
+        {
+            "key": "prompt_card_summary",
+            "icon": "book_open",
+            "tone": "violet",
+            "tag": "Full Corpus",
+            "title": "Executive Document Summary",
+            "desc": "Adaptively synthesize every unit, section, and deliverable across uploaded PDFs.",
+            "btn": "Summarize Document",
+            "prompt": "Summarize the document",
+        },
+        {
+            "key": "prompt_card_tech",
+            "icon": "wrench",
+            "tone": "",
+            "tag": "Architecture",
+            "title": "Extract Stack & Tooling",
+            "desc": "Identify frameworks, libraries, protocols, and technical specifications.",
+            "btn": "Extract Tech Stack",
+            "prompt": "What technologies or tools are used in this project?",
+        },
+        {
+            "key": "prompt_card_method",
+            "icon": "microscope",
+            "tone": "teal",
+            "tag": "Deep Analysis",
+            "title": "Analyze Methodology",
+            "desc": "Drill into evaluation criteria, workflows, parameters, and key findings.",
+            "btn": "Analyze Methodology",
+            "prompt": "What is the methodology and key findings described in the document?",
+        },
+        {
+            "key": "prompt_card_web",
+            "icon": "globe",
+            "tone": "emerald",
+            "tag": "Trusted Web",
+            "title": "Cross-Reference Live Web",
+            "desc": "Query whitelisted domains for fresh corroborating research and context.",
+            "btn": "Cross-Reference Web",
+            "prompt": "Search trusted sources for the latest research related to this document",
+        },
+    ]
 
-    with col2:
-        if st.button("🔬  Analyze Methodology\n\nDrill into techniques, parameters, and findings", use_container_width=True):
-            st.session_state.pending_prompt = "What is the methodology and key findings described in the document?"
-            st.rerun()
+    cols = st.columns(4, gap="small")
+    for idx, card in enumerate(cards):
+        with cols[idx]:
+            with st.container(border=True, key=card["key"]):
+                st.markdown(
+                    f"""
+                    <div class="nr-pcard-top">
+                      <div class="nr-pcard-icon {card['tone']}">{svg_icon(card['icon'], 16)}</div>
+                      <span class="nr-pcard-tag">{card['tag']}</span>
+                    </div>
+                    <div class="nr-pcard-title">{card['title']}</div>
+                    <div class="nr-pcard-desc">{card['desc']}</div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                if st.button(card["btn"], key=f"launch_{card['key']}", use_container_width=True):
+                    st.session_state.pending_prompt = card["prompt"]
+                    st.rerun()
 
-        if st.button("🌐  Cross-Reference Web\n\nSearch trusted domains for latest research insights", use_container_width=True):
-            st.session_state.pending_prompt = "Search trusted sources for the latest research related to this document"
-            st.rerun()
 
-
-def _badge_html(source_type: str) -> str:
-    """Return the inline source-type badge HTML."""
+def _badge_html(source_type: Optional[str]) -> str:
+    """Return crisp vector-icon badge for source attribution."""
     if source_type == "rag":
-        return '<span class="type-badge rag" style="background:rgba(0, 242, 254, 0.08); color:var(--accent-cyan); border:1px solid rgba(0,242,254,0.25); padding:3px 10px; border-radius:100px; font-size:0.7rem; font-family:\'JetBrains Mono\', monospace;">📄 PDF Knowledge</span>'
+        return f'<span class="nr-pill rag">{svg_icon("file", 12)} PDF Knowledge</span>'
     elif source_type == "web":
-        return '<span class="type-badge web" style="background:rgba(5, 242, 199, 0.08); color:var(--green); border:1px solid rgba(5,242,199,0.25); padding:3px 10px; border-radius:100px; font-size:0.7rem; font-family:\'JetBrains Mono\', monospace;">🌐 Trusted Web</span>'
+        return f'<span class="nr-pill ok">{svg_icon("globe", 12)} Trusted Web</span>'
     elif source_type == "summary":
-        return '<span class="type-badge summary" style="background:rgba(167, 139, 250, 0.08); color:var(--purple); border:1px solid rgba(167,139,250,0.25); padding:3px 10px; border-radius:100px; font-size:0.7rem; font-family:\'JetBrains Mono\', monospace;">◉ Document Summary</span>'
+        return f'<span class="nr-pill summary">{svg_icon("book_open", 12)} Document Summary</span>'
     elif source_type in ("web_no_trusted", "web_no_trusted_config"):
-        return '<span class="type-badge err" style="background:rgba(255, 46, 147, 0.08); color:var(--red); border:1px solid rgba(255,46,147,0.25); padding:3px 10px; border-radius:100px; font-size:0.7rem; font-family:\'JetBrains Mono\', monospace;">⚠ Blocked</span>'
-    return ""
+        return f'<span class="nr-pill err">{svg_icon("shield_alert", 12)} Policy Blocked</span>'
+    return f'<span class="nr-pill neutral">{svg_icon("sparkles", 12)} Assistant</span>'
 
 
 def render_message(
@@ -1703,154 +1405,145 @@ def render_message(
     source: str = None,
     source_type: str = None,
     domain_list: List[str] = None,
+    source_details: List[dict] = None,
+    trace_steps: List[dict] = None,
+    elapsed_ms: Optional[int] = None,
     msg_id: int = 0,
+    is_latest: bool = False,
 ):
     if role == "user":
+        safe_content = html.escape(content).replace("\n", "<br>")
         st.markdown(
-            f'<div class="msg-user"><div class="msg-user-bubble">{content}</div></div>',
+            f'<div class="nr-user-row"><div class="nr-user-bubble">{safe_content}</div></div>',
             unsafe_allow_html=True,
         )
         return
 
-    # ── Assistant message ──────────────────────────────────────────────────────
-    badge = _badge_html(source_type)
-
-    # Source pills
-    source_pills_html = ""
-    if domain_list:
-        pill_cls = "rag" if source_type in ("rag", "summary") else "web"
-        pills = "".join(f'<span class="src-pill {pill_cls}">◈ {d}</span>' for d in domain_list)
-        source_pills_html = (
-            f'<div class="msg-sources">'
-            f'<span class="msg-source-label">Sources</span>{pills}</div>'
+    with st.container(border=True, key=f"ai_card_{msg_id}"):
+        badge = _badge_html(source_type)
+        title_label = "Executive Summary" if source_type == "summary" else "NeuralRAG Synthesis"
+        latency_html = (
+            f'<span class="nr-latency">{svg_icon("clock", 12)} {elapsed_ms / 1000:.2f}s</span>'
+            if isinstance(elapsed_ms, (int, float))
+            else ""
         )
 
-    # Clean text content for JS attributes
-    safe_js_text = content.replace("'", "\\'").replace('"', '&quot;').replace('\n', ' ')
-
-    # Interactive Action Toolbar HTML (Text-to-Speech, Copy, Feedback Reactions)
-    actions_toolbar_html = f"""
-    <div class="msg-actions">
-      <button class="action-btn tts-btn" onclick="window.speakText(this, '{safe_js_text}')">
-        <span class="btn-label">🔊 Listen</span>
-      </button>
-      <button class="action-btn copy-btn" onclick="window.copyToClipboard(this, '{safe_js_text}')">
-        <span class="btn-label">📋 Copy</span>
-      </button>
-      <button class="action-btn reaction-btn" onclick="window.toggleReaction(this)">
-        <span>👍 Helpful</span>
-      </button>
-      <button class="action-btn reaction-btn" onclick="window.toggleReaction(this)">
-        <span>👎 Needs Work</span>
-      </button>
-    </div>
-    """
-
-    # Layout wrapper
-    if source_type == "summary":
-        doc_label = domain_list[0] if domain_list else "Document"
-        st.markdown(f"""
-        <div class="summary-card" style="margin-top: 1rem;">
-          <div class="summary-header">
-            <div class="summary-header-icon">◉</div>
-            <div>
-              <div class="summary-header-title">Document Summary</div>
-              <div class="summary-header-sub">{doc_label}</div>
+        st.markdown(
+            f"""
+            <div class="nr-ai-head">
+              <div class="nr-ai-id">
+                <div class="nr-ai-avatar">{brand_mark_svg(18, uid=f"msgBrand{msg_id}")}</div>
+                <span class="nr-ai-name">{title_label}</span>
+              </div>
+              <div class="nr-ai-meta">
+                {latency_html}
+                {badge}
+              </div>
             </div>
-            <div style="margin-left:auto">{badge}</div>
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
-    else:
-        st.markdown(f"""
-        <div class="msg-ai" style="margin-bottom: 0.5rem;">
-          <div class="msg-ai-avatar">
-            <svg viewBox="0 0 100 100" width="22" height="22" xmlns="http://www.w3.org/2000/svg">
-              <polygon points="50,5 90,28 90,72 50,95 10,72 10,28" fill="none" stroke="white" stroke-width="12"/>
-              <circle cx="50" cy="50" r="16" fill="white"/>
-            </svg>
-          </div>
-          <div class="msg-ai-meta-left" style="align-self: center;">
-            <span class="msg-ai-name">NeuralRAG</span>
-            {badge}
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
+            """,
+            unsafe_allow_html=True,
+        )
 
-    # Native Streamlit markdown ensures full markdown syntax parsing (## headers, lists, bold)!
-    st.markdown(content)
+        st.markdown(content)
 
-    if source_pills_html or actions_toolbar_html:
-        st.markdown(f"{source_pills_html}{actions_toolbar_html}", unsafe_allow_html=True)
+        if domain_list:
+            pill_cls = "rag" if source_type in ("rag", "summary") else "web"
+            icon_name = "file" if pill_cls == "rag" else "globe"
+            pills = "".join(
+                f'<span class="nr-src-pill {pill_cls}">{svg_icon(icon_name, 11)} {html.escape(d)}</span>'
+                for d in domain_list
+            )
+            st.markdown(
+                f'<div class="nr-sources-bar"><span class="nr-sources-lbl">Grounded In</span>{pills}</div>',
+                unsafe_allow_html=True,
+            )
 
-    if source:
-        with st.expander("🔍 View Grounded Source Context", expanded=False):
-            st.code(source, language=None)
+        # Working interactive toolbar (TTS + Copy via sandboxed iframe + native feedback & regenerate)
+        col_js, col_fb, col_regen = st.columns([5, 2, 2], vertical_alignment="center")
+        with col_js:
+            components.html(build_action_bar_html(content), height=36)
+        with col_fb:
+            st.feedback("thumbs", key=f"fb_{msg_id}")
+        with col_regen:
+            if st.button("Regenerate", key=f"regen_{msg_id}", use_container_width=True):
+                # Find the preceding user prompt
+                prev_prompt = None
+                for j in range(msg_id - 1, -1, -1):
+                    if st.session_state.messages[j].get("role") == "user":
+                        prev_prompt = st.session_state.messages[j].get("content")
+                        break
+                if prev_prompt:
+                    st.session_state.messages = st.session_state.messages[:msg_id]
+                    st.session_state.pending_prompt = prev_prompt
+                    st.rerun()
 
+        if source_details or source:
+            count_lbl = f" ({len(source_details)})" if source_details else ""
+            with st.expander(f"Evidence & Citations{count_lbl}", expanded=False):
+                if source_details:
+                    st.html(render_evidence_cards_html(source_details))
+                elif source:
+                    st.code(source, language=None)
+
+        if trace_steps:
+            with st.expander("Pipeline Execution Trace", expanded=False):
+                st.markdown(_build_trace_html(trace_steps, title="Recorded LangGraph Run"), unsafe_allow_html=True)
+
+    # Smart follow-up chips on the latest assistant message
+    if is_latest and source_type not in ("web_no_trusted", "web_no_trusted_config"):
+        followups = [
+            ("Extract Key Metrics", "List the concrete metrics, numbers, and evaluation criteria related to this."),
+            ("Deep Dive Details", "Elaborate further with technical implementation details on your last answer."),
+            ("Verify via Web", "Cross-check and expand on this using trusted web sources."),
+        ]
+        f_cols = st.columns(len(followups))
+        for f_idx, (label, prompt_text) in enumerate(followups):
+            if f_cols[f_idx].button(label, key=f"followup_{msg_id}_{f_idx}", use_container_width=True):
+                st.session_state.pending_prompt = prompt_text
+                st.rerun()
 
 
 def _get_step_status_svg(status: str) -> str:
     if status == "done":
-        return """
-        <div class="step-icon-outer" style="border-color:var(--green); background:var(--green-dim);">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"></polyline>
-          </svg>
-        </div>
-        """
+        return svg_icon("check", 12)
     elif status == "running":
-        return """
-        <div class="step-icon-outer" style="border-color:var(--accent-cyan); background:rgba(0, 242, 254, 0.05); animation: pulse-border 1.5s infinite alternate;">
-          <div class="step-icon-inner" style="background:var(--accent-cyan); width: 8px; height: 8px; border-radius: 50%; animation: pulse 1.5s infinite;"></div>
-        </div>
-        """
+        return '<span class="nr-dot"></span>'
     elif status == "blocked":
-        return """
-        <div class="step-icon-outer" style="border-color:var(--red); background:var(--red-dim);">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="8" x2="12" y2="12"></line>
-            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-          </svg>
-        </div>
-        """
+        return svg_icon("shield_alert", 12)
     elif status == "skipped":
-        return """
-        <div class="step-icon-outer" style="border-color:var(--text-low); opacity:0.4;">
-          <div style="width:6px; height:2px; background:var(--text-low);"></div>
-        </div>
-        """
-    else: # pending
-        return """
-        <div class="step-icon-outer" style="border: 2px dashed var(--text-low); background:transparent;">
-          <div class="step-icon-inner" style="background:transparent; width:6px; height:6px;"></div>
-        </div>
-        """
+        return "–"
+    return "·"
 
 
-def render_workflow_trace(placeholder, steps):
-    rows_html = ""
+def _build_trace_html(steps: List[dict], title: str = "Live LangGraph Pipeline") -> str:
+    cards = []
     for s in steps:
-        status_svg = _get_step_status_svg(s["status"])
-        rows_html += (
-            f'<div class="step {s["status"]}">'
-            f'{status_svg}'
-            f'<div class="step-content">'
-            f'<span class="step-name">{s["name"]}</span>'
-            f'<span class="step-desc">{s["desc"]}</span>'
+        badge_inner = _get_step_status_svg(s["status"])
+        ms_val = s.get("ms")
+        time_html = f'<div class="nr-step-time">{ms_val} ms</div>' if isinstance(ms_val, (int, float)) else ""
+        cards.append(
+            f'<div class="nr-step-node {s["status"]}">'
+            f'<div class="nr-step-badge">{badge_inner}</div>'
+            f'<div>'
+            f'<div class="nr-step-name">{html.escape(s["name"])}</div>'
+            f'<div class="nr-step-desc">{html.escape(s["desc"])}</div>'
+            f'{time_html}'
             f'</div>'
             f'</div>'
         )
+    return (
+        f'<div class="nr-trace">'
+        f'<div class="nr-trace-head">'
+        f'<span class="nr-trace-title">{svg_icon("git_branch", 14)} {html.escape(title)}</span>'
+        f'</div>'
+        f'<div class="nr-stepper-grid">{"".join(cards)}</div>'
+        f'</div>'
+    )
 
+
+def render_workflow_trace(placeholder, steps: List[dict]):
     with placeholder.container():
-        st.markdown(
-            f'<div class="trace-wrap">'
-            f'<div class="trace-title">Workflow Execution</div>'
-            f'<div class="stepper">'
-            f'{rows_html}'
-            f'</div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown(_build_trace_html(steps), unsafe_allow_html=True)
 
 
 def _extract_domain_labels(sources: List[str], source_type: str) -> List[str]:
@@ -1872,6 +1565,157 @@ def _extract_domain_labels(sources: List[str], source_type: str) -> List[str]:
     return labels
 
 
+def render_knowledge_vault():
+    """Dedicated Knowledge Vault view: corpus telemetry, document list & live vector dry-run."""
+    pdf_files = _get_kb_pdfs()
+    chunk_count = _get_chroma_chunk_count()
+    total_bytes = sum(os.path.getsize(os.path.join(KNOWLEDGE_BASE_DIR, f)) for f in pdf_files) if pdf_files else 0
+
+    st.markdown(
+        f"""
+        <div class="nr-kpi-grid">
+          <div class="nr-kpi-card">
+            <div class="nr-kpi-label">{svg_icon("file", 13)} Documents</div>
+            <div class="nr-kpi-val">{len(pdf_files)}</div>
+            <div class="nr-kpi-sub">{_format_bytes(total_bytes)} total on disk</div>
+          </div>
+          <div class="nr-kpi-card">
+            <div class="nr-kpi-label">{svg_icon("database", 13)} Vector Chunks</div>
+            <div class="nr-kpi-val">{chunk_count}</div>
+            <div class="nr-kpi-sub">Chunk size {CHUNK_SIZE} · Overlap {CHUNK_OVERLAP}</div>
+          </div>
+          <div class="nr-kpi-card">
+            <div class="nr-kpi-label">{svg_icon("cpu", 13)} Embedding Model</div>
+            <div class="nr-kpi-val" style="font-size:1.05rem; padding-top:6px;">MiniLM-L6-v2</div>
+            <div class="nr-kpi-sub">384-dim dense cosine index</div>
+          </div>
+          <div class="nr-kpi-card">
+            <div class="nr-kpi-label">{svg_icon("sliders", 13)} Retrieval Policy</div>
+            <div class="nr-kpi-val">Top-{RETRIEVAL_K}</div>
+            <div class="nr-kpi-sub">Threshold ≥ {RETRIEVAL_THRESHOLD}</div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    col_left, col_right = st.columns([1.15, 1], gap="medium")
+
+    with col_left:
+        with st.container(border=True, key="vault_docs_panel"):
+            st.markdown(
+                f'<div class="nr-card-head"><span class="nr-card-label">{svg_icon("file", 14)} Stored PDF Corpus</span></div>',
+                unsafe_allow_html=True,
+            )
+            if not pdf_files:
+                st.info("No PDFs in the knowledge base yet. Upload documents from the sidebar.")
+            else:
+                for i, pdf in enumerate(pdf_files):
+                    fpath = os.path.join(KNOWLEDGE_BASE_DIR, pdf)
+                    fsize = _format_bytes(os.path.getsize(fpath))
+                    c1, c2 = st.columns([5, 1], vertical_alignment="center")
+                    c1.markdown(
+                        f'<div class="nr-list-item">'
+                        f'<span class="nr-list-icon">{svg_icon("file", 14)}</span>'
+                        f'<span class="nr-list-name">{html.escape(pdf)}</span>'
+                        f'<span class="nr-list-meta">{fsize}</span>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
+                    if c2.button("✕", key=f"vault_del_{i}_{pdf}", help=f"Delete {pdf}"):
+                        os.remove(fpath)
+                        st.session_state.saved_pdf_names.discard(pdf)
+                        st.rerun()
+            st.write("")
+            if st.button("Rebuild Vector Index", key="vault_rebuild_btn", type="primary", use_container_width=True):
+                _trigger_index_pdfs()
+                st.rerun()
+
+    with col_right:
+        with st.container(border=True, key="vault_probe_panel"):
+            st.markdown(
+                f'<div class="nr-card-head"><span class="nr-card-label">{svg_icon("search", 14)} Semantic Retrieval Probe</span></div>',
+                unsafe_allow_html=True,
+            )
+            st.caption("Test ChromaDB vector matching directly without calling the LLM.")
+            probe_q = st.text_input("Probe query", placeholder="Enter keywords or a test question…", label_visibility="collapsed", key="vault_probe_input")
+            if probe_q.strip():
+                vs = get_vectorstore()
+                if vs is None:
+                    st.warning("Vector store is empty. Index documents first.")
+                else:
+                    try:
+                        hits = vs.similarity_search_with_relevance_scores(probe_q.strip(), k=RETRIEVAL_K)
+                        details = [
+                            {
+                                "label": _normalize_source_label(doc),
+                                "snippet": doc.page_content.strip()[:360],
+                                "kind": "rag",
+                                "score": float(score),
+                            }
+                            for doc, score in hits
+                        ]
+                        st.html(render_evidence_cards_html(details))
+                    except Exception as exc:
+                        st.error(f"Probe failed: {exc}")
+
+
+def render_pipeline_trust_view():
+    """Dedicated LangGraph topology visualizer and trusted-domain policy console."""
+    source_mode = st.session_state.get("source_mode", "hybrid")
+    last_src_type = None
+    for msg in reversed(st.session_state.get("messages", [])):
+        if msg.get("role") == "assistant" and msg.get("source_type"):
+            last_src_type = msg.get("source_type")
+            break
+
+    components.html(build_langgraph_svg(source_mode, last_src_type), height=292)
+    st.write("")
+
+    with st.container(border=True, key="trust_console_panel"):
+        trusted_domains = load_trusted_sources()
+        st.markdown(
+            f'<div class="nr-card-head">'
+            f'<span class="nr-card-label">{svg_icon("shield_check", 14)} Domain Whitelist Governance</span>'
+            f'<span class="nr-pill {"ok" if trusted_domains else "err"}">{len(trusted_domains)} trusted</span>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        st.caption("Tavily web search results are strictly filtered against these domains (subdomains included).")
+
+        presets = ["arxiv.org", "who.int", "nature.com", "docs.python.org", "nist.gov", "wikipedia.org"]
+        st.markdown('<div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:6px;">Quick-add research presets:</div>', unsafe_allow_html=True)
+        p_cols = st.columns(len(presets))
+        for idx, dom in enumerate(presets):
+            already = dom in trusted_domains
+            if p_cols[idx].button(
+                f"{'✓ ' if already else '+ '}{dom}",
+                key=f"preset_dom_{dom}",
+                disabled=already,
+                use_container_width=True,
+            ):
+                trusted_domains.append(dom)
+                save_trusted_sources(trusted_domains)
+                st.toast(f"Whitelisted {dom}")
+                st.rerun()
+
+        if trusted_domains:
+            st.write("")
+            for i, dom in enumerate(trusted_domains):
+                c1, c2 = st.columns([6, 1], vertical_alignment="center")
+                c1.markdown(
+                    f'<div class="nr-list-item">'
+                    f'<span class="nr-list-icon ok">{svg_icon("globe", 13)}</span>'
+                    f'<span class="nr-list-name">{html.escape(dom)}</span>'
+                    f'<span class="nr-list-meta">*.{html.escape(dom)} allowed</span>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+                if c2.button("Remove", key=f"pipe_rm_dom_{i}", use_container_width=True):
+                    save_trusted_sources([d for j, d in enumerate(trusted_domains) if j != i])
+                    st.rerun()
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # MAIN
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1883,9 +1727,32 @@ def main():
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
+    if "pending_view_switch" in st.session_state:
+        st.session_state["workspace_view"] = st.session_state.pop("pending_view_switch")
+
+    view = st.segmented_control(
+        "Workspace View",
+        options=["Research Chat", "Knowledge Vault", "Pipeline & Trust"],
+        default="Research Chat",
+        key="workspace_view",
+        label_visibility="collapsed",
+    )
+    if not view:
+        view = "Research Chat"
+
+    if view == "Knowledge Vault":
+        render_knowledge_vault()
+        return
+
+    if view == "Pipeline & Trust":
+        render_pipeline_trust_view()
+        return
+
+    # ── Research Chat View ────────────────────────────────────────────────────
     if not st.session_state.messages:
         render_empty_state()
     else:
+        total_msgs = len(st.session_state.messages)
         for idx, msg in enumerate(st.session_state.messages):
             render_message(
                 role=msg["role"],
@@ -1893,17 +1760,24 @@ def main():
                 source=msg.get("source"),
                 source_type=msg.get("source_type"),
                 domain_list=msg.get("domain_list"),
+                source_details=msg.get("source_details"),
+                trace_steps=msg.get("trace_steps"),
+                elapsed_ms=msg.get("elapsed_ms"),
                 msg_id=idx,
+                is_latest=(idx == total_msgs - 1),
             )
 
-    st.write("")
-
-    user_input = st.chat_input("Ask about your documents or search the web…")
+    user_input = st.chat_input("Ask about your documents, request a summary, or search trusted web…")
     pending_prompt = st.session_state.pop("pending_prompt", None)
     question = user_input or pending_prompt
 
     if question:
         st.session_state.messages.append({"role": "user", "content": question})
+        safe_q = html.escape(question).replace("\n", "<br>")
+        st.markdown(
+            f'<div class="nr-user-row"><div class="nr-user-bubble">{safe_q}</div></div>',
+            unsafe_allow_html=True,
+        )
 
         trace_placeholder = st.empty()
         source_mode       = st.session_state.get("source_mode", "hybrid")
@@ -1911,22 +1785,22 @@ def main():
 
         if summary_intent:
             steps = [
-                {"name": "Intent Check", "desc": "Summary intent detected",         "status": "done"},
-                {"name": "Summarizer",   "desc": "Loading full documents from disk", "status": "running"},
+                {"name": "Intent Router", "desc": "Summary intent detected",         "status": "done", "ms": 2},
+                {"name": "Summarizer",    "desc": "Loading & synthesizing full PDFs", "status": "running"},
             ]
         elif source_mode == "docs_only":
             steps = [
-                {"name": "Intent Check", "desc": "Normal Q&A query",              "status": "done"},
-                {"name": "Retrieval",    "desc": "Searching uploaded documents",  "status": "running"},
-                {"name": "Generator",    "desc": "Composing grounded answer",     "status": "pending"},
+                {"name": "Intent Router", "desc": "Grounded Q&A route",            "status": "done", "ms": 2},
+                {"name": "Retrieval",     "desc": "Searching ChromaDB vectors",      "status": "running"},
+                {"name": "Synthesis",     "desc": "Composing grounded response",     "status": "pending"},
             ]
         else:
             steps = [
-                {"name": "Intent Check", "desc": "Normal Q&A query",              "status": "done"},
-                {"name": "Retrieval",    "desc": "Searching uploaded documents",  "status": "running"},
-                {"name": "Web Search",   "desc": "Fetching current web sources",  "status": "pending"},
-                {"name": "Trust Filter", "desc": "Applying domain policy",        "status": "pending"},
-                {"name": "Generator",    "desc": "Composing grounded answer",     "status": "pending"},
+                {"name": "Intent Router", "desc": "Hybrid Q&A route",              "status": "done", "ms": 2},
+                {"name": "Retrieval",     "desc": "Searching ChromaDB vectors",      "status": "running"},
+                {"name": "Web Search",    "desc": "Querying Tavily engine",          "status": "pending"},
+                {"name": "Trust Policy",  "desc": "Enforcing domain whitelist",      "status": "pending"},
+                {"name": "Synthesis",     "desc": "Composing grounded response",     "status": "pending"},
             ]
 
         render_workflow_trace(trace_placeholder, steps)
@@ -1934,49 +1808,76 @@ def main():
         conversation_history = st.session_state.messages[-(HISTORY_WINDOW + 1):-1]
         trusted_domains      = load_trusted_sources()
 
+        t_start = time.perf_counter()
+        t_node  = t_start
+        result: dict = {}
+
         try:
-            app    = build_graph()
-            result = app.invoke({
+            app = build_graph()
+            initial_state = {
                 "question":        question,
                 "history":         conversation_history,
                 "trusted_domains": trusted_domains,
                 "source_mode":     source_mode,
                 "is_summary":      summary_intent,
                 "preferred_model": st.session_state.get("selected_model") or st.session_state.get("preferred_model") or DEFAULT_MODEL,
-            })
+            }
 
+            for event in app.stream(initial_state):
+                now = time.perf_counter()
+                node_ms = max(1, int((now - t_node) * 1000))
+                t_node = now
+
+                for node_name, delta in event.items():
+                    if isinstance(delta, dict):
+                        result.update(delta)
+
+                    if node_name == "summarize":
+                        steps[1]["status"] = "done"
+                        steps[1]["ms"] = node_ms
+                    elif node_name == "retrieve":
+                        steps[1]["status"] = "done"
+                        steps[1]["ms"] = node_ms
+                        if source_mode == "docs_only":
+                            steps[2]["status"] = "running"
+                        elif delta.get("needs_web_search"):
+                            steps[2]["status"] = "running"
+                        else:
+                            steps[2]["status"] = "skipped"
+                            steps[3]["status"] = "skipped"
+                            steps[4]["status"] = "running"
+                    elif node_name == "web_search":
+                        stype = delta.get("source_type", "web")
+                        steps[2]["status"] = "blocked" if stype == "web_no_trusted_config" else "done"
+                        steps[2]["ms"] = node_ms
+                        steps[3]["status"] = "blocked" if stype in ("web_no_trusted", "web_no_trusted_config") else "done"
+                        steps[4]["status"] = "running"
+                    elif node_name == "generate":
+                        gen_idx = 2 if source_mode == "docs_only" else 4
+                        steps[gen_idx]["status"] = "done"
+                        steps[gen_idx]["ms"] = node_ms
+
+                    render_workflow_trace(trace_placeholder, steps)
+
+            total_ms = int((time.perf_counter() - t_start) * 1000)
             source_type = result.get("source_type", "rag")
 
-            if summary_intent:
-                steps[1]["status"] = "done"
-            else:
-                steps[1]["status"] = "done"
-                if source_mode != "docs_only":
-                    web_ran = source_type in ("web", "web_no_trusted", "web_no_trusted_config")
-                    steps[2]["status"] = "done" if web_ran else "skipped"
-                    if web_ran:
-                        steps[3]["status"] = "blocked" if source_type == "web_no_trusted_config" else "done"
-                    generator_idx = 4
-                else:
-                    generator_idx = 2
-                steps[generator_idx]["status"] = "running"
-                render_workflow_trace(trace_placeholder, steps)
-                steps[generator_idx]["status"] = "done"
-
-            render_workflow_trace(trace_placeholder, steps)
-
-            if result and result.get("answer"): 
-                answer      = result["answer"]
-                sources     = result.get("sources") or _build_source_summary(result.get("documents", []))
-                source_text = ("Sources:\n" + "\n".join(f"  {s}" for s in sources)) if sources else None
-                domain_list = _extract_domain_labels(sources, source_type)
+            if result and result.get("answer"):
+                answer         = result["answer"]
+                sources        = result.get("sources") or _build_source_summary(result.get("documents", []))
+                source_text    = ("Sources:\n" + "\n".join(f"  {s}" for s in sources)) if sources else None
+                domain_list    = _extract_domain_labels(sources, source_type)
+                source_details = result.get("source_details") or []
 
                 st.session_state.messages.append({
-                    "role":        "assistant",
-                    "content":     answer,
-                    "source":      source_text,
-                    "source_type": source_type,
-                    "domain_list": domain_list,
+                    "role":           "assistant",
+                    "content":        answer,
+                    "source":         source_text,
+                    "source_type":    source_type,
+                    "domain_list":    domain_list,
+                    "source_details": source_details,
+                    "trace_steps":    steps,
+                    "elapsed_ms":     total_ms,
                 })
             else:
                 st.session_state.messages.append({

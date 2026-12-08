@@ -11,6 +11,6 @@ langgraph-cli[inmem]>=0.4.3
 pypdf>=6.1.1
 python-dotenv>=1.1.1
 sentence-transformers>=5.1.1
-streamlit>=1.50.0
+streamlit>=1.58.0
 markdown
 pysqlite3-binary
